@@ -1,0 +1,68 @@
+{
+  "_comentario": "Configuracao de hosts e tenants do NEXTT. Tokens NAO ficam aqui - ficam no .env (ver .env.example).",
+  "api_base": "https://v2-api.nexttjuridico.com.br",
+  "spa_origin": "https://v2.nexttjuridico.com.br",
+  "destino": "rrodrigues",
+  "overrides_processo": {
+    "_comentario": "Valores FIXOS aplicados ao mapear processo para o destino (rrodrigues). Unidade: rrodrigues so tem 1 (MATRIZ SOBRAL). Advogados: casa por RAZAO SOCIAL completa. Colaborador NAO entra aqui - e por origem.",
+    "Unidade": "MATRIZ SOBRAL",
+    "Advogados": "FRANCISCO RANULFO MAGALHÃES RODRIGUES JUNIOR",
+    "Equipe_Processo": ""
+  },
+  "tenants": {
+    "rrodrigues": {
+      "slug": "rrodrigues",
+      "papel": "destino",
+      "descricao": "Escritorio R. Rodrigues - destino do import (ambiente v2)",
+      "api_base": "https://v2-api.nexttjuridico.com.br",
+      "spa_origin": "https://v2.nexttjuridico.com.br"
+    },
+    "seeaconce": {
+      "slug": "seeaconce",
+      "papel": "origem",
+      "descricao": "SEEACONCE - sindicato (origem). Migrado em 2026-11-12 do advojuridico.com para o NEXTT v2 (https://v2.nexttjuridico.com.br/login/seeaconce). Acervo ~650; buscar tudo.",
+      "_nota": "Antes: advojuridico.com (slug juridico01_002476, api advo-api.advojuridico.com, app.advojuridico.com), que passou a responder 'Ambiente inativo!' no login. Agora no NEXTT v2, mesmo usuario/senha do .env. Login pela conta do escritorio que administra o sistema do sindicato. Buscar o acervo inteiro, SEM filtro de colaborador.",
+      "api_base": "https://v2-api.nexttjuridico.com.br",
+      "spa_origin": "https://v2.nexttjuridico.com.br",
+      "colaborador_destino": "SEEACONCE",
+      "aceita_destino": true
+    },
+    "sintracondce": {
+      "slug": "sintracondce",
+      "papel": "origem",
+      "descricao": "SINTRACONDCE - sindicato (origem). Ambiente app/api (diferente do v2).",
+      "api_base": "https://v2-api.nexttjuridico.com.br",
+      "spa_origin": "https://v2.nexttjuridico.com.br",
+      "colaborador_destino": "SINDICATO DOS TRABALHADORES DE CONDOMINIO COMERCIAIS E RESIDENCIAIS DO MUNICIPIO DE FORTALEZA/CE",
+      "aceita_destino": true
+    },
+    "apresentacao": {
+      "slug": "apresentacao",
+      "papel": "teste",
+      "descricao": "Ambiente de APRESENTACAO - sandbox. E' onde a escrita (criar processo, atualizar campo) pode ser exercitada de verdade sem tocar em acervo de cliente.",
+      "api_base": "https://v2-api.nexttjuridico.com.br",
+      "spa_origin": "https://v2.nexttjuridico.com.br",
+      "aceita_destino": true
+    }
+  },
+  "fichas_personalizadas": {
+    "_comentario": "Modelo NEXTT FormularioPersonalizado. Endpoints em nextt_api.py. Para desligar: habilitado=false.",
+    "habilitado": true
+  },
+  "login": {
+    "_comentario": "POST {api_base}/api/Auth/entrar body {email,password,escritorio,basePath,url}; resposta = JWT em texto puro (token_em vazio). Credenciais no .env.",
+    "habilitado": true,
+    "endpoint": "/api/Auth/entrar",
+    "metodo": "POST",
+    "campos": {
+      "usuario": "email",
+      "senha": "password"
+    },
+    "body_extra": {
+      "escritorio": "{slug}",
+      "basePath": "{spa_origin}",
+      "url": "{spa_origin}/{slug}"
+    },
+    "token_em": ""
+  }
+}

@@ -1,0 +1,35 @@
+# Transpositor NEXTT - dependencias
+requests>=2.31
+fastapi>=0.110
+uvicorn[standard]>=0.29
+openpyxl>=3.1
+python-dotenv>=1.0
+python-multipart>=0.0.9
+
+# Consolidacao de anexos (reuso do Nucleo de divisao de PDF / capas.py)
+pikepdf>=8
+reportlab>=4
+PyPDF2>=3.0.1
+
+# Criacao de pasta no servidor (reuso do projeto 'Criacao de ID' / app_standalone).
+# So necessario para a PECA/PDF (criar_peca/fazer_pdf); a pasta+subpastas nao precisa.
+docx2pdf>=0.1.8
+cryptography>=42
+
+# --- Autuacao por documentos (tela nova, 2026-08-18) ---
+# Camada de TEXTO: pdfplumber le o PDF digital; pypdfium2 rasteriza (sem binario
+# externo) e serve de 2a opiniao quando o pdfplumber devolve 0 pagina em PDF de scanner.
+pdfplumber>=0.11
+pypdfium2>=4
+# Pecas (.docx) e leitura de DOCX/ficha de atendimento.
+python-docx>=1.1
+# GATED - a tela funciona sem estes, com custo/capacidade diferente:
+#   pytesseract+Pillow: OCR local. Exige tambem o BINARIO do Tesseract instalado no
+#     sistema (nao vem por pip). Sem ele, documento escaneado so e' lido pela IA.
+#   anthropic: leitura por IA (visao/texto). Sem chave do tenant, fica desligada.
+pytesseract>=0.3.10
+Pillow>=10
+# numpy: recorte automatico do documento antes do OCR (docs_texto._maior_faixa). Sem ele o
+# codigo segue, mas le a pagina inteira. Nenhum dos pacotes acima o traz como dependencia.
+numpy>=1.26
+anthropic>=0.40

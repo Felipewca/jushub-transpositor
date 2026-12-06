@@ -1,0 +1,29 @@
+# segredos e dados de runtime - nunca versionar
+config/.env
+config/whatsapp.json
+config/mensageria.json
+config/telegram.env
+# data/ inteiro fica de fora. A lista antiga era por arquivo e por isso deixava
+# passar tudo o que nasceu depois dela: 'data/*.json' nao alcanca subpasta, entao
+# data/vinculos/ (as ordens de acerto, com valor_novo e valor_atual dos campos),
+# data/pares/, data/criacao/ e os logs entrariam num commit sem ninguem notar.
+# Lista de permissao e' mais segura que lista de proibicao para dado de cliente.
+# 'data/*' e nao 'data/': git NAO desce em diretorio ignorado, entao com 'data/'
+# a excecao abaixo nunca chega a ser avaliada e casos.json fica de fora em silencio.
+data/*
+
+# Excecao unica: os casos do benchmark. Sao asserções sobre PROPRIEDADES ('este
+# campo nao pode conter isto'), nunca valores de cliente - conferido: o unico CPF
+# no arquivo e' 000.000.000-00, placeholder de digito invalido. Sem ele o repo nao
+# reconstroi a suite de regressao.
+!data/corpus/
+data/corpus/*
+!data/corpus/casos/
+data/corpus/casos/*
+!data/corpus/casos/casos.json
+__pycache__/
+*.pyc
+
+# dado real de cliente: fica so na maquina (limpeza 06/12/2026)
+/backend/hte_lote.py
+/config/hte_8357.json

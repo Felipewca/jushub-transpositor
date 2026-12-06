@@ -1,0 +1,74 @@
+{
+ "par": "seeaconce>rrodrigues",
+ "versao": 2,
+ "medido_em": "2026-11-18",
+ "_comentario": "Regras do par seeaconce>rrodrigues. Níveis: automática (roda, dá para desmarcar), sugerida (só roda se aceita), pergunta (só avisa). 'ativa': false desliga. Evidências: conhecimento/transposicao/.",
+ "regras": {
+  "referencia_origem": {
+   "ativa": true,
+   "formato": "REF AO ID {id} DO {ORIGEM}.",
+   "evidencia": "114 (SEEACONCE) e 47 (SINTRACONDCE) processos do rrodrigues abrem a observacao com esta referencia; e' a chave de correlacao mais confiavel."
+  },
+  "observacao_sem_telefone_email": {
+   "ativa": true,
+   "evidencia": "Observacoes do sindicato trazem telefone/e-mail de atendimento; o escritorio nao os repete."
+  },
+  "observacao_maiuscula": {
+   "ativa": true,
+   "evidencia": "97% (SEEACONCE) e 100% (SINTRACONDCE) das observacoes do escritorio estao em caixa alta."
+  },
+  "honorario_fixo_repete_percentual": {
+   "ativa": true,
+   "valores": [
+    "20"
+   ],
+   "evidencia": "23 pares com fixo=20 e percentual=20 na origem: o destino tem fixo 0 e percentual 20."
+  },
+  "mapa_local_fisico": {
+   "ativa": true,
+   "mapa": {
+    "EXISTENTE": "SIM",
+    "INEXISTENTE": "NÃO"
+   },
+   "evidencia": "EXISTENTE->SIM em 18 pares e INEXISTENTE->NÃO em 10 (3 foram para NÃO)."
+  },
+  "sugerir_tipo_trabalhista": {
+   "ativa": true,
+   "tipo": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL",
+   "categoria": "D. DO TRABALHO",
+   "evidencia": "83% dos tipos preenchidos nos pares do SEEACONCE são RECLAMAÇÃO TRABALHISTA INDIVIDUAL; os previdenciários viram tipos finos (APOSENTADORIA...) e ficam para o humano."
+  },
+  "sugerir_qualificacao_polo": {
+   "ativa": true,
+   "evidencia": "Em caso trabalhista o cliente é RECLAMANTE e a parte adversa RECLAMADO(A) (42 de 45 pares)."
+  },
+  "sugerir_local_fisico_nao": {
+   "ativa": true,
+   "valor": "NÃO",
+   "evidencia": "Local físico NÃO em ~70% dos casos do escritório (111 de 161); a origem quase nunca preenche (85% de acerto medido)."
+  },
+  "sugerir_sem_urgencia": {
+   "ativa": true,
+   "valor": "SEM URGÊNCIA",
+   "evidencia": "62% dos casos do escritório têm SEM URGÊNCIA; só quando a origem não traz etiqueta (o escritório não leva as etiquetas de status da origem: acrescentar errou 55 de 63; só_vazio acertou 8 de 13).",
+   "modo": "so_vazio"
+  },
+  "sugerir_etapa": {
+   "ativa": true,
+   "padrao": "AG. DESPACHO INICIAL",
+   "por_situacao": {
+    "ESPERA": "AG. AMADURECIMENTO DA CAUSA",
+    "AGUARDANDO AMADURECIMENTO DO PROCESSO": "AG. AMADURECIMENTO DA CAUSA"
+   },
+   "evidencia": "A gravação exige Etapa; o escritório a deixa vazia em ~90%. No SINTRACONDCE, vazio -> AG. AMADURECIMENTO DA CAUSA em 6 pares. O padrão AG. DESPACHO INICIAL é decisão (não medida)."
+  },
+  "perguntar_urgencia_maxima": {
+   "ativa": true,
+   "evidencia": "URGÊNCIA MÁXIMA da origem virou SEM URGÊNCIA em 20 de 26 pares: o escritório reavalia."
+  },
+  "perguntar_honorario_percentual_vazio": {
+   "ativa": true,
+   "evidencia": "20 nos casos trabalhistas, 30 no previdenciário."
+  }
+ }
+}

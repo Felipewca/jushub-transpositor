@@ -1,0 +1,77 @@
+{
+  "_comentario": "Reconciliacao de vocabulario ORIGEM->DESTINO. Os campos por NOME (Situacao, Tipo_Acao, Unidade, Comarca, Vara, Tribunal, Local_Fisico, Etapa, Qualificacao, Colaborador, Categoria) entram no import por texto; se o nome nao casar com o cadastro do tenant-destino, o NEXTT CRIA um termo novo (visto nos 'avisos' do ValidarProcessoExcel). Aqui mapeamos termo-da-origem -> termo-canonico-do-destino. Vazio/sem-match = passa o termo da origem inalterado. Chaves iniciadas por '_' sao notas e sao IGNORADAS pelo reconciliar.",
+  "_atualizado_2026-06-30": "Mapeamentos SEGUROS aplicados a partir da validacao do piloto + sondagem do vocabulario REAL do destino (rrodrigues, via busca no Select2). So entram aqui mapeamentos de ALTA confianca (mesmo conceito, difere so grafia/formato). Os termos AMBIGUOS (precisam de decisao da controladoria) ficam em '_pendente_decisao_humana' e NAO foram ativados, para nao mis-categorizar o acervo. Status_Julgamento e Etiquetas NAO passam por reconciliar (ver mapper.py) - nao adianta mapear aqui.",
+  "situacao": {
+    "_comentario": "Aplicado 2026-06-30. EM MESA e SOBRESTADO sao resolvidos por REGRA NO MAPPER (split ADMIN/JUDICIAL pela presenca de CNJ) — NAO aqui. Estaticas abaixo (defaults: TRAMITACAO JUDICIAL->CONHECIMENTO 1o GRAU; EXEC.SENTENCA->EXECUCAO 1o GRAU; pode refinar). Ja casam sem mapa: ARQUIVO DEFINITIVO/PROVISORIO, ESPERA, DESISTENCIA. '13a VARA DO TRABALHO DE FORTALEZA' (dado-erro) -> decisao 'ignorar' no ledger.",
+    "EXECUÇÃO DE SENTENÇA": "TRAMITAÇÃO JUDICIAL (EXECUÇÃO 1º GRAU)",
+    "TRAMITAÇÃO ADMINISTRATIVA": "TRAMITAÇÃO ADMINISTRATIVA (GERAL)",
+    "TRAMITAÇÃO JUDICIAL": "TRAMITAÇÃO JUDICIAL (CONHECIMENTO 1º GRAU)"
+  },
+  "tipo_acao": {
+    "_comentario": "Aplicado 2026-06-30 (faixas ALTA+MEDIA confianca, OK do Felipe) a partir do de-para origem-grossa -> destino-fino, priorizado por volume no acervo (650). O POLO (reclamante/reclamada) vai na Qualificacao, nao no tipo -> ambos caem em INDIVIDUAL. Match e case-insensitive (cobre 'Trabalhista'). As de BAIXA confianca ficam em _pendente_decisao_humana.",
+    "TRABALHISTA RECLAMANTE": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL / D. DO TRABALHO",
+    "TRABALHISTA RECLAMADA": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL / D. DO TRABALHO",
+    "RECLAMAÇÃO TRABALHISTA": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL / D. DO TRABALHO",
+    "TRABALHISTA": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL / D. DO TRABALHO",
+    "PLURIMA": "RECLAMAÇÃO TRABALHISTA PLÚRIMA / D. DO TRABALHO",
+    "EXECUÇÃO TRABALHISTA": "EXECUÇÃO DE TÍTULO EXECUTIVO / D. DO TRABALHO",
+    "EXECUÇÃO PENAL": "EXECUÇÃO DA PENA / D. PENAL",
+    "PENAL": "AÇÃO PENAL / D. PENAL",
+    "PRESTAÇÃO DE ALIMENTOS": "ALIMENTOS / D. DE FAMÍLIA",
+    "PROCESSO PARA SOLICITAÇÃO DE PENSÃO ALIMENTICIA": "ALIMENTOS / D. DE FAMÍLIA",
+    "DIVORCIO": "DIVÓRCIO LITIGIOSO / D. DE FAMÍLIA",
+    "CÍVEL": "ORDINÁRIA / D. CIVIL",
+    "EXECUÇÃO CÍVEL": "EXECUÇÃO / D. CIVIL",
+    "MANDADO DE SEGURANÇA": "MANDADO DE SEGURANÇA INDIVIDUAL / D. CONSTITUCIONAL",
+    "_pendente_decisao_humana": "BAIXA confianca (decisao da controladoria - destino so tem subtipos especificos): PREVIDENCIARIO INSS (16 proc; destino tem 18 subtipos aposentadoria/auxilio/pensao), CIVEL/FAMILIA (9), CONSUMIDOR (8), ACAO ADMINISTRATIVA (2), FAMILIA E SUCESSOES (2), CONSTITUCIONAL (2), BANCARIO (1). Stragglers: CONSIGNACAO EM PAGAMENTO, MEDIACAO, INTERDICAO. + 210 processos com tipo VAZIO na origem (importam em branco)."
+  },
+  "categoria_tipo_acao": {
+    "D. TRABALHO": "D. DO TRABALHO"
+  },
+  "unidade": {
+    "_nota": "Unidade e SOBRESCRITA por overrides_processo (MATRIZ SOBRAL) no mapeamento - este mapa nao se aplica. Origem tem SEDE FORTALEZA / SUBSEDE JUAZEIRO / SUBSEDE SOBRAL."
+  },
+  "comarca": {
+    "CE - FORTALEZA": "FORTALEZA/CE",
+    "CAUCAIA - CE": "CAUCAIA/CE",
+    "ITAQUERA - SP": "ITAQUERA/SP",
+    "_padrao": "Origem usa formatos INCONSISTENTES ('CE - <CIDADE>' e '<CIDADE> - <UF>'); destino usa '<CIDADE>/<UF>'. Mapeados TODOS os observados na validacao do acervo completo (650). 'CE - FORTALEZA' ja saiu da lista de novos = mapa confirmado funcionando."
+  },
+  "vara": {
+    "_comentario": "Aplicado 2026-06-30: 18 varas que CASAM com o catalogo do destino (match exato; o destino omite 'DE FORTALEZA'). As varas que o destino NAO tem (15a Civel, 2a/3a Familia e Sucessoes, Caucaia, Coite, Pacajus) viraram DECISOES no ledger (mapear p/ grafia limpa = criar deduplicado).",
+    "10ª VARA DO TRABALHO DE FORTALEZA/CE": "10ª VARA DO TRABALHO",
+    "11ª VARA DE FAMÍLIA (SEJUD 1º GRAU)": "11ª VARA DE FAMÍLIA",
+    "11ª VARA DO TRABALHO DE FORTALEZA": "11ª VARA DO TRABALHO",
+    "12ª VARA DO TRABALHO DE FORTALEZA": "12ª VARA DO TRABALHO",
+    "13ª VARA DO TRABALHO DE FORTALEZA": "13ª VARA DO TRABALHO",
+    "15ª VARA DO TRABALHO DE FORTALEZA": "15ª VARA DO TRABALHO",
+    "16ª VARA DO TRABALHO DE FORTALEZA": "16ª VARA DO TRABALHO",
+    "17ª VARA DO TRABALHO DE FORTALEZA": "17ª VARA DO TRABALHO",
+    "18ª VARA DO TRABALHO DE FORTALEZA": "18ª VARA DO TRABALHO",
+    "1ª VARA DO TRABALHO DE FORTALEZA": "1ª VARA DO TRABALHO",
+    "2ª VARA DO TRABALHO DE FORTALEZA": "2ª VARA DO TRABALHO",
+    "3ª VARA DO TRABALHO DE FORTALEZA": "3ª VARA DO TRABALHO",
+    "4ª VARA DO TRABALHO DE FORTALEZA": "4ª VARA DO TRABALHO",
+    "6ª VARA DE FAMÍLIA (SEJUD 1º GRAU)": "6ª VARA DE FAMÍLIA",
+    "6ª Vara do Trabalho de Fortaleza": "6ª VARA DO TRABALHO",
+    "8ª VARA DO TRABALHO DE FORTALEZA / CE": "8ª VARA DO TRABALHO",
+    "9ª VARA DO TRABALHO DE FORTALEZA": "9ª VARA DO TRABALHO",
+    "CEJUSC-JT DE 1º GRAU": "CEJUSC"
+  },
+  "tribunal": {
+    "JUSTIÇA DO TRABALHO DO CEARA - TRT7": "Tribunal Regional do Trabalho do Ceará (7ª Região)",
+    "Tribunal Regional do Trabalho da 7ª Região": "Tribunal Regional do Trabalho do Ceará (7ª Região)",
+    "Tribunal Regional do Trabalho da 5ª Região": "Tribunal Regional do Trabalho da Bahia (5ª Região)"
+  },
+  "local_fisico": {},
+  "etapa": {},
+  "qualificacao": {
+    "Autor": "AUTOR(A)",
+    "Réu": "RÉU",
+    "ATIVIO": "ATIVO",
+    "_nota": "RESOLVIDO 2026-06-30 por REGRA NO MAPPER (_resolver_qualificacao): o POLO ATIVO/PASSIVO vira RECLAMANTE/RECLAMADO(A) (area trabalhista) ou AUTOR(A)/RÉU (civel/geral), pela area do tipo_acao; tipo indeterminado -> trabalhista (acervo de sindicato). Verificado no acervo: 1246/1248 qualificacoes preenchidas casam no destino, so 2 'NEUTRO' criados. Os maps abaixo (Autor/Réu/ATIVIO) cobrem qualificacoes EXPLICITAS (nao-polo). Sem alvo: 'NEUTRO' (raro, criado); 'MUNICIPIO DE FORTALEZA' (entidade mal-cadastrada - revisar na origem)."
+  },
+  "colaborador": {
+    "_nota": "RESOLVIDO 2026-06-30: colaborador_destino='SEEACONCE' em tenants.json (override). O destino rrodrigues JA TEM 'SEEACONCE' cadastrado como colaborador (escritorio ja trabalha com eles) -> casa, nao duplica. O override SOBRESCREVE a coluna Colaborador de TODOS os processos SEEACONCE (este mapa de reconciliar nem chega a ser usado p/ colaborador). Os colaboradores da origem (BRENA, DANTAS & RODRIGUES, etc.) deixam de cair como novos."
+  }
+}

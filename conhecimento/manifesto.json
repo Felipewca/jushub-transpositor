@@ -1,0 +1,228 @@
+{
+ "versao": 1,
+ "medido_em": "2026-11-18",
+ "descricao": "Base de conhecimento do Transpositor por ambiente (tenant). Sem dado de cliente.",
+ "ambientes": [
+  "seeaconce",
+  "sintracondce",
+  "rrodrigues",
+  "seeaconce>rrodrigues",
+  "sintracondce>rrodrigues",
+  "todos"
+ ],
+ "documentos": [
+  {
+   "caminho": "LEIA-ME.md",
+   "titulo": "Leia-me da base de conhecimento",
+   "ambientes": [
+    "todos"
+   ],
+   "tarefas": [
+    "geral"
+   ],
+   "prioridade": 9,
+   "responde": "O que é a base, como está organizada, como uma IA a consulta e como atualizá-la; limites da medição"
+  },
+  {
+   "caminho": "transposicao/roteiro_ia.md",
+   "titulo": "Roteiro para a IA (transposição e edição de texto)",
+   "ambientes": [
+    "todos"
+   ],
+   "tarefas": [
+    "transposicao",
+    "edicao_texto",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 1,
+   "responde": "Que passos seguir, em que ordem, o que a IA pode e não pode fazer e quando parar e perguntar"
+  },
+  {
+   "caminho": "rrodrigues/padrao_destino.md",
+   "titulo": "rrodrigues — o padrão do destino",
+   "ambientes": [
+    "rrodrigues",
+    "todos"
+   ],
+   "tarefas": [
+    "transposicao",
+    "edicao_texto",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 2,
+   "responde": "Como o escritório cadastra e organiza o processo: unidade, colaborador, tipo, categoria, situação, etiquetas, honorários, referência ao id da origem, pessoas, fichas"
+  },
+  {
+   "caminho": "transposicao/erros_conhecidos.md",
+   "titulo": "Erros conhecidos da transposição",
+   "ambientes": [
+    "todos"
+   ],
+   "tarefas": [
+    "transposicao",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 2,
+   "responde": "O que o NEXTT recusa (Etapa, Id, idTipoPessoa, erro genérico) e o que aceita e grava errado (ponto decimal x10, colaborador duplicado, equipe)"
+  },
+  {
+   "caminho": "edicao_texto/guia_estilo_rrodrigues.md",
+   "titulo": "Guia de estilo — observações no padrão do rrodrigues",
+   "ambientes": [
+    "rrodrigues",
+    "todos"
+   ],
+   "tarefas": [
+    "edicao_texto",
+    "geral"
+   ],
+   "prioridade": 2,
+   "responde": "Como reescrever a observação do sindicato: maiúsculas, prefixo REF AO ID, fatos e providência, siglas, valores, o que não levar; moldes e roteiro"
+  },
+  {
+   "caminho": "edicao_texto/glossario.md",
+   "titulo": "Glossário das siglas do escritório",
+   "ambientes": [
+    "todos"
+   ],
+   "tarefas": [
+    "edicao_texto",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Significado de HE, ADN, RSR, AP. IND., SJC, DIF SAL, M 467/477, 71, TRCT, CCT, CONPAG etc., com o que está por confirmar"
+  },
+  {
+   "caminho": "seeaconce/perfil.md",
+   "titulo": "SEEACONCE — perfil e organização",
+   "ambientes": [
+    "seeaconce"
+   ],
+   "tarefas": [
+    "transposicao",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Tamanho, idade, preenchimento por campo, vocabulário (situação, tipo, unidade, etiquetas), papéis e armadilhas desta origem"
+  },
+  {
+   "caminho": "seeaconce/linguagem_e_formatacao.md",
+   "titulo": "SEEACONCE — linguagem e formatação",
+   "ambientes": [
+    "seeaconce"
+   ],
+   "tarefas": [
+    "edicao_texto",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Como o SEEACONCE escreve observações, nomes, CPF, telefone, CEP, datas; frases-padrão e dados de atendimento que não devem ir adiante"
+  },
+  {
+   "caminho": "seeaconce/documentos_e_fichas.md",
+   "titulo": "SEEACONCE — documentos e fichas",
+   "ambientes": [
+    "seeaconce"
+   ],
+   "tarefas": [
+    "documentos",
+    "transposicao",
+    "geral"
+   ],
+   "prioridade": 4,
+   "responde": "Que anexos o sindicato junta (procuração, RG, CTPS, FGTS, holerites, prints) e a ficha TRABALHISTA que vira D. TRABALHO"
+  },
+  {
+   "caminho": "sintracondce/perfil.md",
+   "titulo": "SINTRACONDCE — perfil e organização",
+   "ambientes": [
+    "sintracondce"
+   ],
+   "tarefas": [
+    "transposicao",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Acervo coletivo x individual, vocabulário próprio (PRONTO PARA JUDICIALIZAÇÃO), 9.402 condomínios, armadilhas"
+  },
+  {
+   "caminho": "sintracondce/linguagem_e_formatacao.md",
+   "titulo": "SINTRACONDCE — linguagem e formatação",
+   "ambientes": [
+    "sintracondce"
+   ],
+   "tarefas": [
+    "edicao_texto",
+    "revisao_dados",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Prosa em caixa mista, frases-modelo do caso coletivo e individual, formatos de documento/CEP, cadastro enxuto"
+  },
+  {
+   "caminho": "sintracondce/documentos_e_fichas.md",
+   "titulo": "SINTRACONDCE — documentos e fichas",
+   "ambientes": [
+    "sintracondce"
+   ],
+   "tarefas": [
+    "documentos",
+    "transposicao",
+    "geral"
+   ],
+   "prioridade": 4,
+   "responde": "Contracheques, PCP, vídeos de WhatsApp, notificações; fichas D. TRABALHO"
+  },
+  {
+   "caminho": "rrodrigues/documentos.md",
+   "titulo": "rrodrigues — documentos e peças",
+   "ambientes": [
+    "rrodrigues",
+    "todos"
+   ],
+   "tarefas": [
+    "documentos",
+    "transposicao",
+    "geral"
+   ],
+   "prioridade": 3,
+   "responde": "Peças do escritório anexadas ao processo (capa, atendimento processual, juntada, PCP), checklist do que receber do sindicato, pastas"
+  },
+  {
+   "caminho": "transposicao/seeaconce_para_rrodrigues.md",
+   "titulo": "SEEACONCE → rrodrigues",
+   "ambientes": [
+    "seeaconce>rrodrigues"
+   ],
+   "tarefas": [
+    "transposicao",
+    "revisao_dados",
+    "edicao_texto",
+    "geral"
+   ],
+   "prioridade": 1,
+   "responde": "Como se acha o par e, campo a campo, o que muda (mecânico, humano ou evolução do caso), com contagens de 126 pares"
+  },
+  {
+   "caminho": "transposicao/sintracondce_para_rrodrigues.md",
+   "titulo": "SINTRACONDCE → rrodrigues",
+   "ambientes": [
+    "sintracondce>rrodrigues"
+   ],
+   "tarefas": [
+    "transposicao",
+    "revisao_dados",
+    "edicao_texto",
+    "geral"
+   ],
+   "prioridade": 1,
+   "responde": "Idem para o SINTRACONDCE, com as decisões em aberto (mapa de situação e de tipo de ação)"
+  }
+ ]
+}

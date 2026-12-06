@@ -1,0 +1,6 @@
+# Scripts de inicializacao do Windows precisam de CRLF. Com LF o cmd pode nao achar
+# rotulos (goto :deps) conforme o tamanho do arquivo. O git guarda LF e entrega CRLF no
+# checkout/zip, seja qual for o core.autocrlf da maquina.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

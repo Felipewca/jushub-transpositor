@@ -1,0 +1,122 @@
+"""Criacao da pasta do processo no servidor (Arquivo Virtual), reusando o projeto
+"Criacao de ID" (app_standalone) como biblioteca - sem subir o Flask dele.
+
+Apos importar um processo no NEXTT (que gera um novo ID), esta camada cria a pasta
+NNNN == nextt_id no Arquivo Virtual + subpastas (DOCS NAO UTILIZADOS / INTERNO /
+PROCESSO) e, opcionalmente, a peca "Atendimento Processual" (.docx/.pdf).
+
+Ponto de entrada: app_standalone.criar_pasta_id(idp, area, nx, id_peca, criar_peca,
+fazer_pdf, dry_run, raiz, completar). dry_run=True apenas simula (nao escreve).
+"""
+from __future__ import annotations
+
+import sys
+
+import celula
+import config
+
+# 2026-08-18: o caminho apontava para docs/"Criação de ID" (ROOT.parent.parent), pasta
+# que nao existe - a real e' docs/referencias/"CRIAÇÃO DE ID" (ROOT.parent). Resquicio do
+# achatamento da arvore (mesma familia de ERR-041/043, que ja tinha quebrado o caminho
+# dos templates). Efeito: INTEGRACAO_OK vinha False em silencio e o passo "criar pasta no
+# servidor" aparecia como indisponivel no ambiente onde ele FUNCIONA. A lista mantem o
+# caminho antigo para quem ainda tiver a arvore pre-achatamento.
+_CANDIDATOS_CID = (
+    config.ROOT.parent / "CRIAÇÃO DE ID",         # oficial (docs/referencias/)
+    config.ROOT.parent / "Criação de ID",         # mesma pasta, grafia antiga
+    config.ROOT.parent.parent / "Criação de ID",  # arvore pre-achatamento
+)
+_CID_DIR = next((p for p in _CANDIDATOS_CID if p.exists()), _CANDIDATOS_CID[0])
+if _CID_DIR.exists() and str(_CID_DIR) not in sys.path:
+    sys.path.insert(0, str(_CID_DIR))
+
+try:
+    import app_standalone as _cid  # type: ignore
+    INTEGRACAO_OK = True
+except Exception:  # degraded: projeto nao encontrado ou deps faltando
+    _cid = None  # type: ignore
+    INTEGRACAO_OK = False
+
+ID_PECA_ATENDIMENTO = 46
+
+
+def _raiz():
+    if not INTEGRACAO_OK:
+        return None
+    try:
+        return _cid.resolver_av()
+    except Exception:
+        return None
+
+
+def raiz_av() -> str | None:
+    r = _raiz()
+    return str(r) if r else None
+
+
+def contas_disponiveis() -> list[dict]:
+    """Contas NEXTT que podem ASSINAR a peca ('quem criou'). [{id,label}]."""
+    if not INTEGRACAO_OK:
+        return []
+    try:
+        contas = _cid.listar_contas() or []
+        return [{"id": str(c.get("id")),
+                 "label": c.get("label") or c.get("email") or str(c.get("id"))}
+                for c in contas]
+    except Exception:
+        return []
+
+
+def _conta(conta_id):
+    """Instancia + autentica um Nextt para gerar a peca. None se indisponivel."""
+    if not conta_id:
+        return None
+    try:
+        _cid.listar_contas()
+        dados = getattr(_cid, "_CONTAS_FULL", {}).get(str(conta_id))
+        if not dados:
+            return None
+        nx = _cid.Nextt(dados)
+        nx.autenticar()
+        return nx
+    except Exception:
+        return None
+
+
+def criar_pastas(ids, criar_peca: bool = False, fazer_pdf: bool = False,
+                 dry_run: bool = True, conta_id=None) -> dict:
+    """Cria a pasta no servidor para cada ID. dry_run=True so simula (preview).
+
+    Retorna {ok, disponivel, raiz, dry_run, resultados:[reg], erro}. Cada reg traz
+    reg['status'] em {criada, criada_peca_pendente, pulada, erro, preview, ...}.
+    """
+    if not INTEGRACAO_OK:
+        return {"ok": False, "disponivel": False, "raiz": None, "dry_run": dry_run,
+                "resultados": [],
+                "erro": "integracao 'Criacao de ID' indisponivel (projeto nao encontrado/importavel)"}
+
+    if not dry_run:
+        celula.exigir_gravacao("criar pasta no ARQUIVO VIRTUAL")
+    raiz = _raiz()
+    raiz_ok = bool(raiz) and getattr(raiz, "is_dir", lambda: False)()
+    if not raiz_ok and not dry_run:
+        return {"ok": False, "disponivel": True, "raiz": str(raiz) if raiz else None,
+                "dry_run": dry_run, "resultados": [],
+                "erro": "Arquivo Virtual (raiz) nao encontrado - configure em 'Criacao de ID/config.json'"}
+
+    nx = _conta(conta_id) if criar_peca else None
+    if criar_peca and nx is None:
+        return {"ok": False, "disponivel": True, "raiz": str(raiz) if raiz else None,
+                "dry_run": dry_run, "resultados": [],
+                "erro": "peca pedida mas nenhuma conta NEXTT valida (conta_id) - ver contas_disponiveis()"}
+
+    resultados = []
+    for idp in ids:
+        try:
+            reg = _cid.criar_pasta_id(idp, "", nx, ID_PECA_ATENDIMENTO,
+                                      bool(criar_peca), bool(fazer_pdf), bool(dry_run), raiz, False)
+        except Exception as e:
+            reg = {"id": idp, "status": "erro", "erro": str(e)}
+        resultados.append(reg)
+    return {"ok": True, "disponivel": True, "raiz": str(raiz) if raiz else None,
+            "dry_run": bool(dry_run), "resultados": resultados, "erro": None}

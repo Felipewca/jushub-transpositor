@@ -1,0 +1,24 @@
+{
+  "local_fisico::NAO": {
+    "dimensao": "local_fisico",
+    "termo": "NÃO",
+    "acao": "mapear",
+    "id_destino": "2",
+    "texto_destino": "NÃO",
+    "como": "exato",
+    "quem": "catalogo",
+    "nota": "texto identico no destino",
+    "quando": "2026-09-22 10:59:22"
+  },
+  "advogado::FRANCISCO RANULFO MAGALHAES RODRIGUES JUNIOR": {
+    "dimensao": "advogado",
+    "termo": "FRANCISCO RANULFO MAGALHÃES RODRIGUES JUNIOR",
+    "acao": "mapear",
+    "id_destino": "4",
+    "texto_destino": "FRANCISCO RANULFO MAGALHÃES RODRIGUES JUNIOR",
+    "como": "exato",
+    "quem": "catalogo",
+    "nota": "texto identico no destino",
+    "quando": "2026-09-22 10:59:22"
+  }
+}

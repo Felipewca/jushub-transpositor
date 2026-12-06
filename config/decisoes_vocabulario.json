@@ -1,0 +1,146 @@
+{
+  "tipo_acao::CÍVEL/FAMÍLIA": {
+    "dimensao": "tipo_acao",
+    "termo": "CÍVEL/FAMÍLIA",
+    "acao": "mapear",
+    "destino": "ORDINÁRIA / D. CIVIL",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. pode ser familia; revisar",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::CONSIGNAÇÃO EM PAGAMENTO": {
+    "dimensao": "tipo_acao",
+    "termo": "CONSIGNAÇÃO EM PAGAMENTO",
+    "acao": "mapear",
+    "destino": "CONSIGNAÇÃO EM PAGAMENTO / D. DO TRABALHO",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. destino tb tem em D. CIVIL e D. SINDICAL",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::CONSUMIDOR": {
+    "dimensao": "tipo_acao",
+    "termo": "CONSUMIDOR",
+    "acao": "mapear",
+    "destino": "RESTITUIÇÃO DE VALORES / D. DO CONSUMIDOR",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. ou REVISIONAL/DECLARATORIA conforme o caso",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::BANCÁRIO": {
+    "dimensao": "tipo_acao",
+    "termo": "BANCÁRIO",
+    "acao": "mapear",
+    "destino": "REVISIONAL DE EMPRÉSTIMO / D. DO CONSUMIDOR",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. sem 'bancario' no destino",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::CONSTITUCIONAL": {
+    "dimensao": "tipo_acao",
+    "termo": "CONSTITUCIONAL",
+    "acao": "mapear",
+    "destino": "MANDADO DE SEGURANÇA INDIVIDUAL / D. CONSTITUCIONAL",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. destino so tem MS em D. CONSTITUCIONAL",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::FAMÍLIA E SUCESSÕES": {
+    "dimensao": "tipo_acao",
+    "termo": "FAMÍLIA E SUCESSÕES",
+    "acao": "mapear",
+    "destino": "ALIMENTOS / D. DE FAMÍLIA",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. area generica; pode ser inventario/divorcio/guarda",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::AÇÃO ADMINISTRATIVA": {
+    "dimensao": "tipo_acao",
+    "termo": "AÇÃO ADMINISTRATIVA",
+    "acao": "mapear",
+    "destino": "ANULAÇÃO DE ATO ADMINISTRATIVO / D. ADMINISTRATIVO",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. destino so tem subtipos administrativos",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::PREVIDENCIÁRIO INSS": {
+    "dimensao": "tipo_acao",
+    "termo": "PREVIDENCIÁRIO INSS",
+    "acao": "criar_novo",
+    "destino": "",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. 18 subtipos no destino (aposentadoria/auxilio/pensao) — classificar POR PROCESSO",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::MEDIAÇÃO": {
+    "dimensao": "tipo_acao",
+    "termo": "MEDIAÇÃO",
+    "acao": "criar_novo",
+    "destino": "",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. sem alvo no destino",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "tipo_acao::INTERDIÇÃO": {
+    "dimensao": "tipo_acao",
+    "termo": "INTERDIÇÃO",
+    "acao": "criar_novo",
+    "destino": "",
+    "nota": "SEED Claude (baixa confianca) — REVISAR/ALTERAR pela controladoria. sem 'interdicao' no destino",
+    "quando": "2026-06-30T17:56:09+00:00"
+  },
+  "vara::15ª VARA CÍVEL (SEJUD 1º GRAU)": {
+    "dimensao": "vara",
+    "termo": "15ª VARA CÍVEL (SEJUD 1º GRAU)",
+    "acao": "mapear",
+    "destino": "15ª VARA CÍVEL (SEJUD 1° GRAU)",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::1ª VARA DO TRABALHO CE / CAUCAIA": {
+    "dimensao": "vara",
+    "termo": "1ª VARA DO TRABALHO CE / CAUCAIA",
+    "acao": "mapear",
+    "destino": "1ª VARA DO TRABALHO DE CAUCAIA",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::2ª VARA DE FAMILIA E SUCESSÕES DE FORTALEZA/CE": {
+    "dimensao": "vara",
+    "termo": "2ª VARA DE FAMILIA E SUCESSÕES DE FORTALEZA/CE",
+    "acao": "mapear",
+    "destino": "2ª VARA DE FAMÍLIA E SUCESSÕES",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::2ª VARA DE FAMÍLIA E SUCESSÕES": {
+    "dimensao": "vara",
+    "termo": "2ª VARA DE FAMÍLIA E SUCESSÕES",
+    "acao": "criar_novo",
+    "destino": "",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::3ª VARA DA FAMÍLIA E SUCESSÕES": {
+    "dimensao": "vara",
+    "termo": "3ª VARA DA FAMÍLIA E SUCESSÕES",
+    "acao": "mapear",
+    "destino": "3ª VARA DE FAMÍLIA E SUCESSÕES",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::Vara do Trabalho de Conceição do Coité": {
+    "dimensao": "vara",
+    "termo": "Vara do Trabalho de Conceição do Coité",
+    "acao": "mapear",
+    "destino": "VARA DO TRABALHO DE CONCEIÇÃO DO COITÉ",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "vara::ÚNICA VARA DO TRABALHO DE PACAJUS": {
+    "dimensao": "vara",
+    "termo": "ÚNICA VARA DO TRABALHO DE PACAJUS",
+    "acao": "criar_novo",
+    "destino": "",
+    "nota": "SEED Claude — destino NAO possui esta vara; sera criada. Revisar grafia.",
+    "quando": "2026-06-30T18:03:40+00:00"
+  },
+  "situacao::13ª VARA DO TRABALHO DE FORTALEZA": {
+    "dimensao": "situacao",
+    "termo": "13ª VARA DO TRABALHO DE FORTALEZA",
+    "acao": "ignorar",
+    "destino": "",
+    "nota": "SEED Claude — dado-erro: vara cadastrada como situacao na origem; melhor branco. Revisar na origem.",
+    "quando": "2026-06-30T18:09:56+00:00"
+  }
+}

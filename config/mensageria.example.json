@@ -1,0 +1,24 @@
+{
+  "_comentario": "Copie para config/whatsapp.json e preencha. Os SEGREDOS nao ficam aqui - vao no config/.env (ver .env.example). Enquanto 'habilitado' for false, o webhook responde 200 e ignora tudo.",
+
+  "habilitado": false,
+  "driver": "evolution",
+  "_driver_opcoes": "evolution (Baileys/QR, gratis, NAO oficial - numero pode ser banido) | meta_cloud (WhatsApp Business Platform oficial)",
+
+  "url_publica": "https://SEU-TUNEL.trycloudflare.com",
+  "_url_publica": "Base HTTPS que o cliente/atendimento consegue abrir. E' com ela que o link da tela e' montado na resposta do WhatsApp. Com o tunel: cloudflared tunnel --url http://127.0.0.1:8770",
+
+  "remetentes_autorizados": ["5585999999999"],
+  "_remetentes": "FASE 1: so os numeros da equipe interna. Lista vazia = o canal RECUSA TUDO (falha fechada, de proposito). Aceita com ou sem DDI 55 e com ou sem o 9o digito.",
+
+  "usar_ia": false,
+  "_usar_ia": "false = so a leitura por regra (0 token). true = chama a IA no que a regra nao resolveu, ~R$ 0,08 por autuacao (medido). Comece em false e ligue quando o volume justificar.",
+
+  "phone_number_id": "",
+  "versao_api": "v21.0",
+  "_meta": "phone_number_id e versao_api so valem para driver=meta_cloud (Meta > WhatsApp > API Setup).",
+
+  "evolution_base_url": "http://127.0.0.1:8080",
+  "evolution_instancia": "rrodrigues",
+  "_evolution": "So valem para driver=evolution. base_url e' onde a Evolution API responde; instancia e' o nome que voce deu ao conectar o QR."
+}

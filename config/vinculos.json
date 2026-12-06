@@ -1,0 +1,125 @@
+{
+  "_leia": [
+    "Este arquivo e' o 'apontar os sistemas'. Editar aqui basta: nao ha' codigo a mexer",
+    "para criar um vinculo entre duas pontas que ja existem (ver GET /api/vinculos/pontas).",
+    "",
+    "campos    : vazio = compara tudo que as DUAS pontas entregam. Listar campos e'",
+    "            como se comeca um vinculo novo - poucos campos, divergencia legivel,",
+    "            e vai ampliando. Vinculo que abre com 20 campos produz relatorio que",
+    "            ninguem le na primeira semana.",
+    "autoridade: campo -> 'a' ou 'b'. Diz quem manda quando os DOIS mudaram o MESMO",
+    "            campo. Vazio (default) = ninguem manda e o conflito espera decisao",
+    "            humana. Preencher isto e' abrir mao de conferir aquele campo."
+  ],
+  "vinculos": [
+    {
+      "nome": "nextt-x-cerebro",
+      "a": "nextt:rrodrigues",
+      "b": "cerebro:R.RODRIGUES",
+      "entidade": "processos",
+      "campos": [
+        "situacao",
+        "cliente",
+        "adversa",
+        "encerramento"
+      ],
+      "autoridade": {},
+      "_nota": [
+        "Chave = nextt_id: so 18% da listagem do NEXTT traz CNJ (medido em",
+        "2026-08-26), enquanto o cerebro guarda o nextt_id em 98% das linhas.",
+        "Campos = os que a LISTAGEM entrega de fato; vara/valorCausa/comarca vem",
+        "0% preenchidos nela e moram no endpoint de detalhe.",
+        "O cerebro NAO aceita escrita por aqui (CLAUDE.md 4)."
+      ],
+      "chave": "nextt_id"
+    },
+    {
+      "nome": "nextt-x-nextt",
+      "a": "nextt:rrodrigues",
+      "b": "nextt:seeaconce",
+      "entidade": "processos",
+      "campos": [
+        "fase",
+        "situacao",
+        "cliente",
+        "vara"
+      ],
+      "autoridade": {},
+      "_nota": [
+        "Dois escritorios, mesma API. Serve para migracao e conferencia cruzada.",
+        "A chave e' o CNJ, nunca o nextt_id: o MESMO processo tem id diferente em cada",
+        "instalacao, e casar por id juntaria processos que nao tem nada a ver.",
+        "Precisa de NEXTT_TOKEN_RRODRIGUES e NEXTT_TOKEN_SEEACONCE no config/.env."
+      ],
+      "chave": "cnj"
+    },
+    {
+      "nome": "seeaconce-x-rrodrigues",
+      "a": "nextt:seeaconce",
+      "b": "nextt:rrodrigues",
+      "entidade": "processos",
+      "chave": "pares",
+      "campos": [
+        "situacao",
+        "cliente",
+        "adversa",
+        "encerramento"
+      ],
+      "autoridade": {},
+      "_nota": [
+        "Declarada em 2026-09-22 para a tela alcancar a tabela de pares que o casamento",
+        "de 2026-08-31 ja tinha gravado sob ESTE nome (data/pares/pares_seeaconce-x-rrodrigues",
+        ".jsonl: 187 clientes por documento + 72 processos por CNJ). A ORIENTACAO importa:",
+        "id_a = SEEACONCE, id_b = R.RODRIGUES - conferida pelas faixas de id e pelo lado_origem",
+        "das 634 intencoes de criacao. Nao confundir com 'nextt-x-nextt', que e' o par oposto",
+        "(a=rrodrigues) e casa por CNJ na varredura, sem tabela.",
+        "E' a ponte da correlacao de ids (aba 4 da tela): levar do R.RODRIGUES para o",
+        "SEEACONCE e' lado_origem='b'. Nenhum dos dois lados aceita escrita (pontas.py)."
+      ]
+    },
+    {
+      "nome": "nextt-x-autuacoes",
+      "a": "autuacoes",
+      "b": "nextt:rrodrigues",
+      "entidade": "processos",
+      "campos": [
+        "cliente"
+      ],
+      "autoridade": {},
+      "_nota": [
+        "O que o Transpositor leu dos documentos contra o que esta' cadastrado.",
+        "Flagra cliente com nome desatualizado no NEXTT - e tambem o contrario, que e'",
+        "extracao errada. Por isso a autuacao NAO recebe escrita: se o documento diz",
+        "uma coisa e o cadastro diz outra, quem decide e' pessoa olhando o documento.",
+        "So entram autuacoes de UMA pessoa e com CNJ identificado."
+      ],
+      "chave": "cnj"
+    },
+    {
+      "nome": "apresentacao-x-rrodrigues",
+      "a": "nextt:apresentacao",
+      "b": "nextt:rrodrigues",
+      "entidade": "processos",
+      "chave": "pares",
+      "campos": [
+        "situacao",
+        "etiquetas"
+      ],
+      "autoridade": {
+        "situacao": "b",
+        "etiquetas": "b"
+      },
+      "_nota": [
+        "chave=pares: os ids NAO coincidem e nao ha CNJ. O join vem da tabela de",
+        "pares (data/pares/pares_apresentacao-x-rrodrigues.jsonl), estabelecida pelo",
+        "casamento por discriminador medido em 2026-08-31 - 37 pares.",
+        "campos: os que a listagem entrega e que uma etapa nova muda. vara/valorCausa",
+        "AUTORIDADE = b (rrodrigues) nos dois campos: o espelho e COPIA, entao",
+        "mexer nele nao e novidade, e erro - a ordem corrige o espelho em vez de",
+        "propagar. E o que permite validar a escrita sem tocar em producao, ja",
+        "que toda ordem passa a apontar para apresentacao (a unica ponta com",
+        "escrita liberada em backend/pontas.py)."
+      ]
+    }
+  ]
+}

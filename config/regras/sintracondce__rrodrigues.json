@@ -1,0 +1,105 @@
+{
+ "par": "sintracondce>rrodrigues",
+ "versao": 2,
+ "medido_em": "2026-11-18",
+ "_comentario": "Regras do par sintracondce>rrodrigues. Níveis: automática (roda, dá para desmarcar), sugerida (só roda se aceita), pergunta (só avisa). 'ativa': false desliga. Evidências: conhecimento/transposicao/.",
+ "regras": {
+  "referencia_origem": {
+   "ativa": true,
+   "formato": "REF AO ID {id} DO {ORIGEM}.",
+   "evidencia": "114 (SEEACONCE) e 47 (SINTRACONDCE) processos do rrodrigues abrem a observacao com esta referencia; e' a chave de correlacao mais confiavel."
+  },
+  "observacao_sem_telefone_email": {
+   "ativa": true,
+   "evidencia": "Observacoes do sindicato trazem telefone/e-mail de atendimento; o escritorio nao os repete."
+  },
+  "observacao_maiuscula": {
+   "ativa": true,
+   "evidencia": "97% (SEEACONCE) e 100% (SINTRACONDCE) das observacoes do escritorio estao em caixa alta."
+  },
+  "cliente_por_extenso": {
+   "ativa": true,
+   "mapa": {
+    "SINTRACONDCE": "SINDICATO DOS TRABALHADORES DE CONDOMÍNIOS COMERCIAIS E RESIDENCIAIS DO ESTADO DO CEARÁ"
+   },
+   "evidencia": "34 de 35 pares coletivos: cliente da origem SINTRACONDCE, do destino a razao social por extenso."
+  },
+  "mapa_situacao": {
+   "ativa": true,
+   "mapa": {
+    "PRONTO PARA JUDICIALIZAÇÃO": "ESPERA",
+    "JUDICIALIZAÇÃO CONCLUÍDA": "TRAMITAÇÃO JUDICIAL (CONHECIMENTO 1º GRAU)"
+   },
+   "evidencia": "Decisão do Felipe (2026-11-18). Pares: PRONTO PARA JUDICIALIZAÇÃO -> ESPERA 25 de 37; JUDICIALIZAÇÃO CONCLUÍDA -> TRAMITAÇÃO JUDICIAL (1º GRAU) 10 de 16."
+  },
+  "mapa_tipo_acao": {
+   "ativa": true,
+   "mapa": {
+    "AÇÃO CIVIL COLETIVA": "CUMPRIMENTO",
+    "AÇÃO ORDINÁRIA": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL"
+   },
+   "evidencia": "Decisão do Felipe (2026-11-18). Pares: AÇÃO CIVIL COLETIVA -> CUMPRIMENTO 27; AÇÃO ORDINÁRIA -> RECLAMAÇÃO TRABALHISTA INDIVIDUAL 6. Categoria da origem mantida."
+  },
+  "descartar_etiqueta": {
+   "ativa": true,
+   "termos": [
+    "CUMPRIMENTO DE CCT AGUARDANDO"
+   ],
+   "evidencia": "Decisão do Felipe (2026-11-18): o destino ficou com NATUREZA COLETIVA + SEM URGÊNCIA em 25 pares."
+  },
+  "perguntar_situacao_sem_mapa": {
+   "ativa": true,
+   "termos": [
+    "AGUARDANDO CONFIRMAÇÃO ADMINISTRATIVA"
+   ],
+   "evidencia": "Decisão do Felipe (2026-11-18): perguntar caso a caso (2 processos na origem, nenhum nos pares)."
+  },
+  "sugerir_tipo_trabalhista": {
+   "ativa": true,
+   "tipo": "RECLAMAÇÃO TRABALHISTA INDIVIDUAL",
+   "categoria": "D. DO TRABALHO",
+   "evidencia": "83% dos tipos preenchidos nos pares do SEEACONCE são RECLAMAÇÃO TRABALHISTA INDIVIDUAL; os previdenciários viram tipos finos (APOSENTADORIA...) e ficam para o humano."
+  },
+  "sugerir_qualificacao_polo": {
+   "ativa": true,
+   "evidencia": "Em caso trabalhista o cliente é RECLAMANTE e a parte adversa RECLAMADO(A) (42 de 45 pares)."
+  },
+  "sugerir_local_fisico_nao": {
+   "ativa": true,
+   "valor": "NÃO",
+   "evidencia": "Pares individuais: NÃO em 17 de 19; casos coletivos do sindicato ficam vazios (25 de 35).",
+   "exceto_tipos": [
+    "CUMPRIMENTO",
+    "AÇÃO CIVIL COLETIVA",
+    "AÇÃO CIVIL PÚBLICA"
+   ],
+   "exceto_clientes": [
+    "SINTRACONDCE",
+    "SINDICATO DOS TRABALHADORES DE CONDOM"
+   ]
+  },
+  "sugerir_sem_urgencia": {
+   "ativa": true,
+   "valor": "SEM URGÊNCIA",
+   "evidencia": "No SINTRACONDCE o escritório acrescenta SEM URGÊNCIA ao lado de NATUREZA COLETIVA em 25 de 25 pares (acerto 76% contra 17% se só preenchesse vazio).",
+   "modo": "acrescentar"
+  },
+  "sugerir_etapa": {
+   "ativa": true,
+   "padrao": "AG. DESPACHO INICIAL",
+   "por_situacao": {
+    "ESPERA": "AG. AMADURECIMENTO DA CAUSA",
+    "AGUARDANDO AMADURECIMENTO DO PROCESSO": "AG. AMADURECIMENTO DA CAUSA"
+   },
+   "evidencia": "A gravação exige Etapa; o escritório a deixa vazia em ~90%. No SINTRACONDCE, vazio -> AG. AMADURECIMENTO DA CAUSA em 6 pares. O padrão AG. DESPACHO INICIAL é decisão (não medida)."
+  },
+  "perguntar_urgencia_maxima": {
+   "ativa": true,
+   "evidencia": "URGÊNCIA MÁXIMA da origem virou SEM URGÊNCIA em 20 de 26 pares: o escritório reavalia."
+  },
+  "perguntar_honorario_percentual_vazio": {
+   "ativa": true,
+   "evidencia": "20 nos casos trabalhistas, 30 no previdenciário."
+  }
+ }
+}
