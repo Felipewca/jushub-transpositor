@@ -272,7 +272,7 @@ def main() -> int:
     print()
     print("10. SUGESTAO nao e' candidato: nome parecido e processo do cliente pareado")
     A.clientes["4"] = {"documento": "", "nome": "CARLOS SILVA"}
-    B.clientes["73"] = {"documento": "69480536960", "nome": "CARLOS SILVA"}
+    B.clientes["73"] = {"documento": "39053344705", "nome": "CARLOS SILVA"}
     r = correlacao.resolver(v, "a", "clientes", ["4"])
     it = r["itens"][0]
     ck("sem documento: pergunta", it["veredito"], "pergunta")
