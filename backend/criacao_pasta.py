@@ -103,6 +103,12 @@ def criar_pastas(ids, criar_peca: bool = False, fazer_pdf: bool = False,
         return {"ok": False, "disponivel": True, "raiz": str(raiz) if raiz else None,
                 "dry_run": dry_run, "resultados": [],
                 "erro": "Arquivo Virtual (raiz) nao encontrado - configure em 'Criacao de ID/config.json'"}
+    # 2026-12-08: na célula, "a pasta existe?" não basta. Com a ligação ao Nextcloud caída pode sobrar uma pasta vazia
+    # com o mesmo nome, e a criação responderia "criada" sem nada chegar ao escritório.
+    if celula.ATIVA and not dry_run and not _cid._parece_av(raiz):
+        return {"ok": False, "disponivel": True, "raiz": str(raiz), "dry_run": dry_run, "resultados": [],
+                "erro": "O Arquivo Virtual não está disponível agora (a ligação com o Nextcloud pode ter caído). "
+                        "Nenhuma pasta foi criada."}
 
     nx = _conta(conta_id) if criar_peca else None
     if criar_peca and nx is None:

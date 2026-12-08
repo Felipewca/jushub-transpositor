@@ -105,6 +105,42 @@ try:
 except celula.SemPermissao:
     confere("sem pessoa no contexto (thread de fundo) passa", False)
 
+print("arquivo virtual (so cria se a raiz parecer o arquivo):")
+if not criacao_pasta.INTEGRACAO_OK:                                    # clone sozinho: nao e falha desta trava
+    print("  pulado: a Criacao de ID nao esta na pasta vizinha")
+else:
+    _cid_real, _criadas = criacao_pasta._cid, []
+    raiz_vazia, raiz_av = tmp / "montagem_caida", tmp / "arquivo"
+    raiz_vazia.mkdir()
+    (raiz_av / "1000-1999").mkdir(parents=True)
+
+    class _Falso:                                                    # a conferencia e a real; a criacao so anota
+        _parece_av = staticmethod(_cid_real._parece_av)
+        raiz = raiz_vazia
+
+        def resolver_av(self):
+            return self.raiz
+
+        def criar_pasta_id(self, idp, *resto):
+            _criadas.append(idp)
+            return {"id": idp, "status": "criada"}
+
+    criacao_pasta._cid = falso = _Falso()
+    try:
+        r = criacao_pasta.criar_pastas([1], dry_run=False)
+        confere("raiz vazia: erro e nada criado", r["ok"] is False and "Nenhuma pasta" in r["erro"] and not _criadas, r)
+        confere("raiz vazia: a simulacao continua", criacao_pasta.criar_pastas([2], dry_run=True)["ok"] is True)
+        _criadas.clear()
+        falso.raiz = raiz_av
+        r = criacao_pasta.criar_pastas([3], dry_run=False)
+        confere("raiz com cara de arquivo: cria", r["ok"] is True and _criadas == [3], r)
+        falso.raiz, celula.ATIVA = raiz_vazia, False
+        _criadas.clear()
+        r = criacao_pasta.criar_pastas([4], dry_run=False)
+        confere("fora da celula nada muda", r["ok"] is True and _criadas == [4], r)
+    finally:
+        celula.ATIVA, criacao_pasta._cid = True, _cid_real
+
 print("rota que grava:")
 criacao_pasta.INTEGRACAO_OK, _antes = True, criacao_pasta.INTEGRACAO_OK
 r = c.post("/api/criar-pastas", headers=OPER, json={"ids": "123", "executar_real": True})
