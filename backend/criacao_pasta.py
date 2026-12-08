@@ -98,17 +98,23 @@ def criar_pastas(ids, criar_peca: bool = False, fazer_pdf: bool = False,
     if not dry_run:
         celula.exigir_gravacao("criar pasta no ARQUIVO VIRTUAL")
     raiz = _raiz()
-    raiz_ok = bool(raiz) and getattr(raiz, "is_dir", lambda: False)()
+    try:
+        raiz_ok, fora_do_ar = bool(raiz) and getattr(raiz, "is_dir", lambda: False)(), False
+    except OSError:
+        # 2026-12-08: ligação caída = pasta fechada (PermissionError) ou montagem morta (erro 107). O `is_dir` estoura
+        # em vez de dizer "não", e a tela recebia "Internal Server Error". Vale também para a simulação: sem enxergar o
+        # arquivo, ela diria "vai criar" para pasta que já existe.
+        raiz_ok, fora_do_ar = False, True
+    # 2026-12-08: na célula, "a pasta existe?" não basta. Com a ligação ao Nextcloud caída pode sobrar uma pasta vazia
+    # com o mesmo nome, e a criação responderia "criada" sem nada chegar ao escritório.
+    if fora_do_ar or (celula.ATIVA and not dry_run and not (raiz_ok and _cid._parece_av(raiz))):
+        return {"ok": False, "disponivel": True, "raiz": str(raiz), "dry_run": dry_run, "resultados": [],
+                "erro": "O Arquivo Virtual não está disponível agora (a ligação com o Nextcloud pode ter caído). "
+                        "Nenhuma pasta foi criada."}
     if not raiz_ok and not dry_run:
         return {"ok": False, "disponivel": True, "raiz": str(raiz) if raiz else None,
                 "dry_run": dry_run, "resultados": [],
                 "erro": "Arquivo Virtual (raiz) nao encontrado - configure em 'Criacao de ID/config.json'"}
-    # 2026-12-08: na célula, "a pasta existe?" não basta. Com a ligação ao Nextcloud caída pode sobrar uma pasta vazia
-    # com o mesmo nome, e a criação responderia "criada" sem nada chegar ao escritório.
-    if celula.ATIVA and not dry_run and not _cid._parece_av(raiz):
-        return {"ok": False, "disponivel": True, "raiz": str(raiz), "dry_run": dry_run, "resultados": [],
-                "erro": "O Arquivo Virtual não está disponível agora (a ligação com o Nextcloud pode ter caído). "
-                        "Nenhuma pasta foi criada."}
 
     nx = _conta(conta_id) if criar_peca else None
     if criar_peca and nx is None:

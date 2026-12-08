@@ -130,6 +130,27 @@ else:
         r = criacao_pasta.criar_pastas([1], dry_run=False)
         confere("raiz vazia: erro e nada criado", r["ok"] is False and "Nenhuma pasta" in r["erro"] and not _criadas, r)
         confere("raiz vazia: a simulacao continua", criacao_pasta.criar_pastas([2], dry_run=True)["ok"] is True)
+        falso.raiz = tmp / "nao_ligada" / "ARQUIVO VIRTUAL"
+        r = criacao_pasta.criar_pastas([5], dry_run=False)
+        confere("raiz que nao existe: mesmo aviso, sem mandar configurar arquivo",
+                r["ok"] is False and "Nenhuma pasta" in r["erro"] and "config.json" not in r["erro"], r)
+
+        class _Fora:                                                 # a ligacao caida: o is_dir estoura
+            def __init__(self, erro):
+                self.erro = erro
+
+            def is_dir(self):
+                raise self.erro
+
+        for nome, erro in (("pasta fechada", PermissionError(13, "Permission denied")),
+                           ("montagem morta", OSError(107, "Transport endpoint is not connected"))):
+            for simular in (False, True):
+                _criadas.clear()
+                falso.raiz = _Fora(erro)
+                r = criacao_pasta.criar_pastas([6], dry_run=simular)
+                confere(f"{nome}{' (simulacao)' if simular else ''}: aviso em vez de erro interno",
+                        r["ok"] is False and "Nenhuma pasta" in r["erro"] and not _criadas, r)
+        falso.raiz = raiz_vazia
         _criadas.clear()
         falso.raiz = raiz_av
         r = criacao_pasta.criar_pastas([3], dry_run=False)
