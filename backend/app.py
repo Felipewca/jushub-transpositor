@@ -21,8 +21,9 @@ import unicodedata
 import uuid
 from pathlib import Path
 
+import requests
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 
 import ambientes
@@ -50,7 +51,7 @@ import tunel
 import vinculo
 import pecas
 import xlsx_io
-from anexos import CAPAS_OK, baixar_anexos, consolidar_pdfs
+from anexos import AnexoNaoMostravel, CAPAS_OK, baixar_anexos, consolidar_pdfs, pdf_do_anexo
 from nextt_api import NexttClient, NexttError
 from vocabulario import Vocabulario, avisos_para_novos_termos
 
@@ -1057,6 +1058,23 @@ def anexos_consolidar(sid: str, proc_id: str):
         raise HTTPException(404, f"sem anexos para o processo {proc_id} nesta sessao")
     baixados = baixar_anexos(ax, pid)
     return consolidar_pdfs(baixados, pid)
+
+
+@app.get("/api/sessao/{sid}/anexos/{proc_id}/ver/{indice}")
+def anexos_ver(sid: str, proc_id: str, indice: int):
+    """Um anexo em PDF, para o painel de visualizacao. So leitura."""
+    _pid(proc_id)
+    ax = _load(sid).get("anexos", {}).get(proc_id, [])
+    if not 0 <= indice < len(ax):
+        raise HTTPException(404, "anexo nao encontrado nesta sessao")
+    try:
+        conteudo = pdf_do_anexo(ax[indice])
+    except AnexoNaoMostravel as e:
+        raise HTTPException(415, str(e))
+    except requests.RequestException:
+        raise HTTPException(502, "nao consegui buscar o anexo no Dropbox")
+    return Response(conteudo, media_type="application/pdf",
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 # ---- fichas personalizadas (insercao MANUAL no destino) ------------------

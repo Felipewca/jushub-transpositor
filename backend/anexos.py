@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
@@ -39,6 +40,46 @@ def normalizar_link(link: str) -> str:
     link = re.sub(r"[?&]dl=\d", "", link)
     sep = "&" if "?" in link else "?"
     return f"{link}{sep}dl=1"
+
+
+VER_MAX_BYTES = 60 * 1024 * 1024  # acima disso a tela nao mostra (o conteiner tem pouca memoria)
+_DOMINIOS_VER = ("dropbox.com", "dropboxusercontent.com")
+
+
+class AnexoNaoMostravel(Exception):
+    pass
+
+
+def _link_do_dropbox(url: str) -> bool:
+    u = urlsplit(url or "")
+    h = (u.hostname or "").lower()
+    return u.scheme == "https" and any(h == d or h.endswith("." + d) for d in _DOMINIOS_VER)
+
+
+def pdf_do_anexo(anexo: dict, timeout: int = 60) -> bytes:
+    """Bytes de UM anexo, para a visualizacao na tela. Nao grava em disco.
+
+    Como o conteudo volta para o navegador, so aceita link https do Dropbox (o que o
+    NEXTT entrega) e so devolve se for PDF: a sessao e' um arquivo editavel e um link
+    trocado nao pode virar leitura de um endereco interno.
+    """
+    url = normalizar_link(anexo.get("linkDownload") or anexo.get("linkView") or "")
+    if not _link_do_dropbox(url):
+        raise AnexoNaoMostravel("este anexo nao tem um link do Dropbox")
+    partes, total = [], 0
+    with requests.get(url, timeout=timeout, stream=True) as r:
+        if not _link_do_dropbox(r.url):
+            raise AnexoNaoMostravel("o link do anexo saiu do Dropbox")
+        r.raise_for_status()
+        for pedaco in r.iter_content(64 * 1024):
+            total += len(pedaco)
+            if total > VER_MAX_BYTES:
+                raise AnexoNaoMostravel("anexo grande demais para mostrar aqui")
+            partes.append(pedaco)
+    conteudo = b"".join(partes)
+    if not conteudo.startswith(b"%PDF"):
+        raise AnexoNaoMostravel("este anexo nao e um PDF")
+    return conteudo
 
 
 def baixar_anexos(anexos: list[dict], proc_id: int, timeout: int = 120) -> list[dict]:

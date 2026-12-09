@@ -823,6 +823,28 @@
   }
   .wrap{max-width:1312px; margin:0; padding:18px 36px 90px}
 
+  /* ---------- painel de PDF: coluna propria em tela larga, gaveta nas demais ---------- */
+  .ver-pdf{
+    display:flex; flex-direction:column; min-width:0; overflow:hidden; background:var(--panel);
+    border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  }
+  .ver-pdf-topo{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line)}
+  .ver-pdf-topo select{flex:1 1 180px; min-width:0; width:auto}
+  .ver-pdf-corpo{flex:1; min-height:0; position:relative}
+  .ver-pdf-corpo iframe{width:100%; height:100%; border:0; display:block}
+  .ver-pdf-corpo iframe[hidden], .ver-pdf-vazio[hidden]{display:none}
+  .ver-pdf-vazio{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:32px; text-align:center; color:var(--muted)}
+  .ver-pdf.soltando{outline:2px dashed var(--azul); outline-offset:-6px}
+  @media (min-width:1500px){
+    .app:has(> .ver-pdf:not(.hidden)){grid-template-columns:252px minmax(0,1312px) minmax(460px,1fr)}
+    .ver-pdf{position:sticky; top:12px; align-self:start; height:calc(100vh - 24px); margin:12px 16px 12px 0}
+    .so-gaveta{display:none !important}
+  }
+  @media (max-width:1499px){
+    .ver-pdf{position:fixed; top:12px; right:12px; bottom:12px; width:min(720px, calc(100vw - 24px)); z-index:60; display:none}
+    .ver-pdf.aberto{display:flex}
+  }
+
   /* ---------- cartoes ---------- */
   section.card{
     background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
@@ -1413,6 +1435,7 @@
     <p id="pgSub">Busque na origem, revise e importe no destino.</p>
   </div>
   <div class="sid-chip" id="sidChip">sessão: —</div>
+  <button type="button" class="btn-ghost btn-sm so-gaveta" id="btnVerPdf" onclick="verPdfGaveta()">Ver PDF</button>
 </header>
 
 <div class="wrap">
@@ -2079,6 +2102,22 @@
 </div>
 </div><!-- /wrap -->
 
+<aside class="ver-pdf" id="verPdf" aria-label="Visualização de PDF">
+  <div class="ver-pdf-topo">
+    <b>Documento</b>
+    <select id="verPdfLista" aria-label="Anexo em PDF da sessão" onchange="verPdfEscolher(this.value)" disabled>
+      <option value="">sem anexo em PDF</option>
+    </select>
+    <button type="button" class="btn-ghost btn-sm" onclick="el('verPdfArquivo').click()">Abrir do computador</button>
+    <button type="button" class="btn-ghost btn-sm so-gaveta" onclick="el('verPdf').classList.remove('aberto')">Fechar</button>
+    <input type="file" id="verPdfArquivo" accept="application/pdf,.pdf" hidden onchange="verPdfLocal(this.files[0]); this.value=''">
+  </div>
+  <div class="ver-pdf-corpo">
+    <div class="ver-pdf-vazio" id="verPdfVazio">Os anexos em PDF aparecem aqui depois da busca. Você também pode abrir ou arrastar um PDF do computador; ele não é enviado ao servidor.</div>
+    <iframe id="verPdfQuadro" title="PDF" hidden></iframe>
+  </div>
+</aside>
+
 </div><!-- /main -->
 </div><!-- /app -->
 
@@ -2571,6 +2610,7 @@ function renderSessao(s){
   renderTabela("tblClientes",      state.colsCli,  clis,  KEY_COLS_CLI,  "cli");
   renderTabela("tblPartesAdversas",state.colsPad,  pad,   KEY_COLS_CLI,  "pad");
   renderAnexos(anexos, procs);
+  verPdfDaSessao(anexos);
   renderFichas(fichas);
   renderConsolidado(cons);
   renderErrosMineracao(s.erros);
@@ -2653,6 +2693,115 @@ function renderErrosMineracao(erros){
   box.innerHTML = h;
 }
 
+/* ===================== PAINEL DE PDF (vao da direita) ===================== */
+// Mostra um PDF ao lado da revisao: anexo da sessao (vem pelo servidor, so leitura) ou um
+// arquivo do computador (fica no navegador, nao e' enviado).
+const VERPDF = { sid:null, itens:[], atual:"", url:null, pedido:0 };
+
+function ehPdf(f){ return /pdf$/i.test(String(f.extensaoArquivo || f.nomeArquivo || "").trim()); }
+
+function verPdfAviso(texto){
+  el("verPdfQuadro").hidden = true;
+  const v = el("verPdfVazio");
+  v.textContent = texto;
+  v.hidden = false;
+}
+
+function verPdfMostrar(blob){
+  if(VERPDF.url) URL.revokeObjectURL(VERPDF.url);
+  VERPDF.url = URL.createObjectURL(blob);
+  const q = el("verPdfQuadro");
+  q.src = VERPDF.url + "#view=FitH";
+  q.hidden = false;
+  el("verPdfVazio").hidden = true;
+}
+
+// chamada a cada desenho da sessao: refaz a lista; sessao nova abre o primeiro PDF
+function verPdfDaSessao(anexos){
+  const itens = [];
+  let outros = 0;
+  for(const [pid, lista] of Object.entries(anexos||{})){
+    (Array.isArray(lista) ? lista : []).forEach((f, i) => {
+      if(ehPdf(f)) itens.push({ chave: pid + "/" + i, pid, i, nome: f.nomeArquivo || "(sem nome)" });
+      else outros++;
+    });
+  }
+  const mesma = VERPDF.sid === state.sid;
+  VERPDF.sid = state.sid;
+  VERPDF.itens = itens;
+  const sel = el("verPdfLista");
+  sel.innerHTML = itens.length
+    ? `<option value="" disabled selected>escolha um anexo (${itens.length})</option>`
+      + itens.map(x => `<option value="${esc(x.chave)}">proc ${esc(x.pid)} · ${esc(x.nome)}</option>`).join("")
+    : `<option value="">sem anexo em PDF</option>`;
+  sel.disabled = !itens.length;
+  if(mesma && VERPDF.atual){
+    if(VERPDF.atual !== "local") sel.value = VERPDF.atual;
+    return;
+  }
+  VERPDF.atual = "";
+  VERPDF.pedido++;
+  // so busca sozinho quando o painel esta a vista; em tela estreita espera o "ver"
+  if(VERPDF_LARGA.matches && itens.length){ verPdfEscolher(itens[0].chave); return; }
+  verPdfAviso(itens.length ? "Escolha um anexo na lista acima."
+    : (outros ? "Os anexos desta sessão não são PDF." : "Esta sessão não trouxe anexo em PDF.")
+      + " Você também pode abrir um PDF do computador.");
+}
+
+async function verPdfEscolher(chave){
+  const item = VERPDF.itens.find(x => x.chave === chave);
+  if(!item) return;
+  VERPDF.atual = chave;
+  el("verPdfLista").value = chave;
+  const pedido = ++VERPDF.pedido;
+  verPdfAviso("Carregando " + item.nome + "…");
+  try{
+    const resp = await fetch(`/api/sessao/${VERPDF.sid}/anexos/${item.pid}/ver/${item.i}`);
+    if(!resp.ok){
+      let motivo = "erro " + resp.status;
+      try{ motivo = (await resp.json()).detail || motivo; }catch(_){}
+      throw new Error(motivo);
+    }
+    const blob = await resp.blob();
+    if(pedido === VERPDF.pedido) verPdfMostrar(blob);   // outro foi escolhido enquanto baixava
+  }catch(e){
+    if(pedido !== VERPDF.pedido) return;
+    VERPDF.atual = "";
+    verPdfAviso("Não deu para mostrar " + item.nome + ": " + e.message);
+  }
+}
+
+const VERPDF_LARGA = window.matchMedia("(min-width:1500px)");
+
+function verPdfPrimeiro(){
+  if(!VERPDF.atual && VERPDF.itens.length) verPdfEscolher(VERPDF.itens[0].chave);
+}
+VERPDF_LARGA.addEventListener("change", ev => { if(ev.matches) verPdfPrimeiro(); });
+
+function verPdfGaveta(){
+  if(el("verPdf").classList.toggle("aberto")) verPdfPrimeiro();
+}
+
+function verAnexo(pid, i){
+  el("verPdf").classList.add("aberto");
+  verPdfEscolher(pid + "/" + i);
+}
+
+function verPdfLocal(arquivo){
+  if(!arquivo) return;
+  if(arquivo.type !== "application/pdf" && !/\.pdf$/i.test(arquivo.name)){ toast("Não é um PDF", arquivo.name, "warn"); return; }
+  VERPDF.pedido++;
+  VERPDF.atual = "local";
+  verPdfMostrar(new Blob([arquivo], { type:"application/pdf" }));
+}
+
+(function(){
+  const p = el("verPdf");
+  p.addEventListener("dragover", ev => { ev.preventDefault(); p.classList.add("soltando"); });
+  p.addEventListener("dragleave", () => p.classList.remove("soltando"));
+  p.addEventListener("drop", ev => { ev.preventDefault(); p.classList.remove("soltando"); verPdfLocal(ev.dataTransfer.files[0]); });
+})();
+
 /* ===================== ANEXOS ===================== */
 function renderAnexos(anexos, procs){
   const wrap = el("anexosWrap");
@@ -2663,12 +2812,13 @@ function renderAnexos(anexos, procs){
   for(const pid of ids){
     const files = anexos[pid];
     let filesHtml = "";
-    for(const f of files){
+    for(const [i, f] of files.entries()){
       filesHtml +=
         `<div class="anexo-file">
            <span class="fn">${esc(f.nomeArquivo||"(sem nome)")}</span>
            <span class="fx">${esc((f.extensaoArquivo||"").replace(/^\./,""))||"?"}</span>
            <span class="fsz">${fmtBytes(f.tamanhoArquivo)}</span>
+           ${ehPdf(f)?`<button type="button" class="btn-ghost btn-sm" onclick="verAnexo('${esc(pid)}', ${i})">ver</button>`:""}
          </div>`;
     }
     h +=
@@ -2930,7 +3080,7 @@ function renderConsolidado(cons){
     let anxBody = "";
     if(anexos.length){
       let lista = "";
-      for(const f of anexos){
+      for(const [i, f] of anexos.entries()){
         const extRaw = (f.extensaoArquivo||"").replace(/^\./,"");
         const isDocx = String(extRaw).toLowerCase() === "docx";
         lista += `<div class="anexo-file">
@@ -2938,6 +3088,7 @@ function renderConsolidado(cons){
           <span class="fx">${esc(extRaw)||"?"}</span>
           ${isDocx?`<span class="docx-note">(docx — consolidação só junta PDFs)</span>`:""}
           <span class="fsz">${fmtBytes(f.tamanhoArquivo)}</span>
+          ${ehPdf(f)?`<button type="button" class="btn-ghost btn-sm" onclick="verAnexo('${esc(String(pid))}', ${i})">ver</button>`:""}
         </div>`;
       }
       anxBody =
@@ -3868,7 +4019,7 @@ const MODO_TEXTO_LABEL = {
 // qualquer outra aba. Com tres modos isso apareceria como a tela de pontes
 // desenhada em cima do formulario de minerar.
 const MODOS = {
-  nextt:  ["modoNextt", "sessaoCard", "acoesCard", "criarPastaCard"],
+  nextt:  ["modoNextt", "sessaoCard", "acoesCard", "criarPastaCard", "verPdf", "btnVerPdf"],
   docs:   ["modoDocs"],
   descoberta: ["modoDescoberta"],
   pontes: ["modoPontes"],
