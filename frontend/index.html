@@ -245,14 +245,14 @@
   .anexo-proc .ap-head .files-n{font-size:11px; color:var(--muted)}
   .anexo-proc .ap-head .ap-btns{margin-left:auto; display:flex; gap:7px}
   .anexo-files{padding:8px 13px; display:flex; flex-direction:column; gap:5px}
-  .anexo-file{display:flex; gap:12px; font-size:12px; align-items:center}
-  .anexo-file .fn{font-weight:600; color:var(--ink)}
+  .anexo-file{display:flex; flex-wrap:wrap; gap:12px; font-size:12px; align-items:center}
+  .anexo-file .fn{font-weight:600; color:var(--ink); min-width:0; overflow-wrap:anywhere}
   .anexo-file .fx{font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--sutil); padding:1px 6px; border-radius:4px}
   .anexo-file .fsz{color:var(--muted); font-size:11px; margin-left:auto}
   .anexo-result{padding:8px 13px; font-size:12px; border-top:1px dashed var(--line)}
 
   /* action blocks (validar/importar) */
-  .actions-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px}
+  .actions-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:16px}
   .action-block{border:1px solid var(--line); border-radius:8px; overflow:hidden}
   .action-block .ab-head{padding:11px 15px; background:var(--sutil); border-bottom:1px solid var(--line-soft); font-weight:600; color:var(--blue); display:flex; align-items:center; gap:8px}
   .action-block .ab-body{padding:14px 15px}
@@ -829,11 +829,13 @@
     border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
   }
   .ver-pdf-topo{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line)}
-  .ver-pdf-topo select{flex:1 1 180px; min-width:0; width:auto}
+  .ver-pdf-topo select{flex:1 1 260px; min-width:0; width:auto}
   .ver-pdf-corpo{flex:1; min-height:0; position:relative}
   .ver-pdf-corpo iframe{width:100%; height:100%; border:0; display:block}
   .ver-pdf-corpo iframe[hidden], .ver-pdf-vazio[hidden]{display:none}
-  .ver-pdf-vazio{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:32px; text-align:center; color:var(--muted)}
+  .ver-pdf-vazio{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:32px; text-align:center; color:var(--muted); overflow-wrap:anywhere}
+  .ver-pdf-abrir{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 26px; border-radius:22px; background:var(--azul); color:#fff; font-weight:600; text-decoration:none}
+  @media (pointer:coarse){ .ver-pdf-topo button, .anexo-file button{min-height:42px} }
   .ver-pdf.soltando{outline:2px dashed var(--azul); outline-offset:-6px}
   @media (min-width:1500px){
     .app:has(> .ver-pdf:not(.hidden)){grid-template-columns:252px minmax(0,1312px) minmax(460px,1fr)}
@@ -1091,6 +1093,12 @@
   .menu-pop .mi b{font-size:13.5px; font-weight:650}
   .menu-pop .mi span{font-size:12px; color:var(--muted); line-height:1.4}
   .menu-pop .mi:disabled{opacity:.55; cursor:not-allowed}
+  /* celular: os dois botoes do rodape (200px cada) alargavam a pagina inteira */
+  @media (max-width:640px){
+    .rodape-acoes{flex-direction:column; width:100%}
+    .rodape-acoes > button,.rodape-acoes .menu-transpor > button{width:100%; min-width:0}
+    .menu-pop{min-width:0; width:100%}
+  }
   .pv-b.padrao,.pv-chip.padrao{background:var(--azul-tinta); color:var(--azul-texto); border-color:var(--azul-borda)}
   .pv-pad > summary{cursor:pointer; font-size:12px; color:var(--accent); list-style:none}
   .pv-pad > summary::-webkit-details-marker{display:none}
@@ -2707,13 +2715,26 @@ function verPdfAviso(texto){
   v.hidden = false;
 }
 
-function verPdfMostrar(blob){
+function verPdfMostrar(blob, nome){
   if(VERPDF.url) URL.revokeObjectURL(VERPDF.url);
   VERPDF.url = URL.createObjectURL(blob);
-  const q = el("verPdfQuadro");
-  q.src = VERPDF.url + "#view=FitH";
-  q.hidden = false;
-  el("verPdfVazio").hidden = true;
+  const q = el("verPdfQuadro"), v = el("verPdfVazio");
+  // Celular e tablet nao desenham o PDF dentro da pagina (o Android nao desenha, o iPhone so
+  // mostra a primeira folha): ali o painel entrega o documento ao leitor do aparelho.
+  const semVisor = navigator.pdfViewerEnabled === false;
+  if(!semVisor && !window.matchMedia("(pointer: coarse)").matches){
+    q.src = VERPDF.url + "#view=FitH";
+    q.hidden = false;
+    v.hidden = true;
+    return;
+  }
+  verPdfAviso(nome + " · " + fmtBytes(blob.size));
+  const a = document.createElement("a");
+  a.className = "ver-pdf-abrir";
+  a.href = VERPDF.url;
+  a.textContent = semVisor ? "Baixar o PDF" : "Abrir o PDF";
+  if(semVisor) a.download = nome; else a.target = "_blank";
+  v.append(a);
 }
 
 // chamada a cada desenho da sessao: refaz a lista; sessao nova abre o primeiro PDF
@@ -2763,7 +2784,7 @@ async function verPdfEscolher(chave){
       throw new Error(motivo);
     }
     const blob = await resp.blob();
-    if(pedido === VERPDF.pedido) verPdfMostrar(blob);   // outro foi escolhido enquanto baixava
+    if(pedido === VERPDF.pedido) verPdfMostrar(blob, item.nome);   // outro foi escolhido enquanto baixava
   }catch(e){
     if(pedido !== VERPDF.pedido) return;
     VERPDF.atual = "";
@@ -2792,7 +2813,7 @@ function verPdfLocal(arquivo){
   if(arquivo.type !== "application/pdf" && !/\.pdf$/i.test(arquivo.name)){ toast("Não é um PDF", arquivo.name, "warn"); return; }
   VERPDF.pedido++;
   VERPDF.atual = "local";
-  verPdfMostrar(new Blob([arquivo], { type:"application/pdf" }));
+  verPdfMostrar(new Blob([arquivo], { type:"application/pdf" }), arquivo.name);
 }
 
 (function(){
