@@ -1066,13 +1066,13 @@ def anexos_ver(sid: str, proc_id: str, indice: int):
     _pid(proc_id)
     ax = _load(sid).get("anexos", {}).get(proc_id, [])
     if not 0 <= indice < len(ax):
-        raise HTTPException(404, "anexo nao encontrado nesta sessao")
+        raise HTTPException(404, "anexo não encontrado nesta sessão")
     try:
         conteudo = pdf_do_anexo(ax[indice])
     except AnexoNaoMostravel as e:
         raise HTTPException(415, str(e))
     except requests.RequestException:
-        raise HTTPException(502, "nao consegui buscar o anexo no Dropbox")
+        raise HTTPException(502, "não consegui buscar o anexo no Dropbox")
     return Response(conteudo, media_type="application/pdf",
                     headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 

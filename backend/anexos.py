@@ -65,7 +65,7 @@ def pdf_do_anexo(anexo: dict, timeout: int = 60) -> bytes:
     """
     url = normalizar_link(anexo.get("linkDownload") or anexo.get("linkView") or "")
     if not _link_do_dropbox(url):
-        raise AnexoNaoMostravel("este anexo nao tem um link do Dropbox")
+        raise AnexoNaoMostravel("este anexo não tem um link do Dropbox")
     partes, total = [], 0
     with requests.get(url, timeout=timeout, stream=True) as r:
         if not _link_do_dropbox(r.url):
@@ -78,7 +78,7 @@ def pdf_do_anexo(anexo: dict, timeout: int = 60) -> bytes:
             partes.append(pedaco)
     conteudo = b"".join(partes)
     if not conteudo.startswith(b"%PDF"):
-        raise AnexoNaoMostravel("este anexo nao e um PDF")
+        raise AnexoNaoMostravel("este anexo não é um PDF")
     return conteudo
 
 
