@@ -1478,6 +1478,14 @@
   <!-- ===== CONFIGURAÇÕES ===== -->
   <div id="modoConfig" class="hidden">
 
+    <!-- 10/12/2026: atrás do hub, quem tem gestão aqui cadastra pessoas no hub (um usuário e uma senha para todos os sistemas) -->
+    <section class="card hidden" id="cfgUsuarios">
+      <h2>Usuários
+        <span class="h2-acoes"><a class="btn-ghost btn-sm" id="btnCfgUsuarios" href="#" style="text-decoration:none">+ Adicionar usuários</a></span>
+      </h2>
+      <div class="card-body"><p class="hint">A pessoa nova é cadastrada no hub e entra aqui com o mesmo usuário e a mesma senha dos outros sistemas.</p></div>
+    </section>
+
     <section class="card">
       <h2>Ambientes
         <span class="badge-n" id="cfgContagem"></span>
@@ -7125,6 +7133,10 @@ async function planoCarregarFila(btn){
       '<div class="eu-dica">' + (eu.grava ? 'Pode gravar no NEXTT.' : 'Só consulta e prepara: gravar no NEXTT é com a gestão.') + '</div>' +
       (raiz ? '<a class="eu-volta" href="https://' + esc(raiz) + '/">Voltar ao hub</a>' : '');
     el.classList.remove('oculto');
+    if (raiz && raiz.indexOf('.') > 0 && eu.perfil === 'gestor') {
+      var bu = document.getElementById('btnCfgUsuarios'), su = document.getElementById('cfgUsuarios');
+      if (bu && su) { bu.href = 'https://' + location.host.split('.').slice(1).join('.') + '/pessoas/nova?sistema=transpositor&volta=' + encodeURIComponent(location.href); su.classList.remove('hidden'); }
+    }
   }).catch(function () {});
 })();
 </script>
