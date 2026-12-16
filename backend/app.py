@@ -43,6 +43,10 @@ import fichas_destino
 import incongruencias
 import conhecimento
 import sugestoes
+import tela
+import tela_origem
+import tela_editar
+import listagens
 import fichas
 import mapper
 import mapper_docs
@@ -308,6 +312,7 @@ def _dedup_um(data: dict, idx_doc: dict, idx_nome: dict, n_dest: int, cfg: dict)
             r["_ja_existe"] = True
             r["_destino_id"] = m.get("id")
             r["_match_por"] = por
+            r["_destino_nome"] = m.get("razaoSocial") or nome_l     # como o processo vai citar esta pessoa
             n_tag += 1
             matches.setdefault(_norm_nome(nome_l), {"origem": nome_l, "destino": m.get("razaoSocial") or nome_l,
                                                     "destino_id": m.get("id"), "por": por})
@@ -319,6 +324,7 @@ def _dedup_um(data: dict, idx_doc: dict, idx_nome: dict, n_dest: int, cfg: dict)
         else:
             r.pop("_ja_existe", None)
             r.pop("_destino_id", None)
+            r.pop("_destino_nome", None)
             if nome_l.strip() and _norm_nome(nome_l) not in matches:
                 novas.setdefault(_norm_nome(nome_l), nome_l)       # sessao so de clientes: conta a propria lista
     if por_doc:
@@ -553,6 +559,7 @@ def minerar(req: MinerarReq):
     processos_rows, clientes_rows, partes_rows = [], [], []
     anexos_idx, fichas_idx = {}, {}
     consolidado = []  # 1 entrada por processo: processo + clientes + anexos + fichas juntos
+    retratos = {}     # proc_id -> o processo como esta na origem (so os campos da aba "Tela a tela")
     erros, pessoas_sem_detalhe = [], 0
 
     try:
@@ -587,6 +594,10 @@ def minerar(req: MinerarReq):
                     erros.append({"proc": pid, "erro": f"map_processo: {e}"})
                     continue
                 processos_rows.append(prow)
+                try:
+                    retratos[str(pid)] = tela_origem.entrada(detalhe, prow)
+                except Exception as e:  # noqa: BLE001 - o retrato e' so para a tela: sem ele a mineracao segue (P3)
+                    print(f"[tela] sem retrato do processo {pid}: {str(e)[:160]}", flush=True)
                 p = detalhe.get("processo", {})
                 # clientes DESTE processo (referenciando o mapa global p/ dedup)
                 cli_deste = []
@@ -678,6 +689,10 @@ def minerar(req: MinerarReq):
         "erros": erros, "xlsx": {}, "validacao": {}, "import": {},
     }
     _save(sid, data)
+    try:
+        tela_origem.guardar(SESS_DIR, sid, retratos)
+    except Exception as e:  # noqa: BLE001
+        print(f"[tela] nao guardei o retrato da origem: {str(e)[:160]}", flush=True)
     return {"session_id": sid, "tipo": req.tipo, "origem": req.origem, "destino": dest_key,
             "n_ids_pedidos": 0 if req.tudo else len(ids),
             "n_processos": len(processos_rows), "n_clientes": len(clientes_rows),
@@ -692,6 +707,62 @@ def get_sessao(sid: str):
     return _load(sid)
 
 
+# ---- marcas da conferencia nas linhas ("_ja_existe" e afins) -------------------
+# As chaves '_*' de uma linha sao do SERVIDOR (dedup, conferencia de CNJ, lote HTE): a tela edita colunas e nao as
+# devolve. Salvar nao pode apaga-las - linha que perde o _ja_existe volta para a fila de criacao no destino.
+_MARCAS_DESTINO = ("_ja_existe", "_destino_id", "_match_por", "_destino_nome")
+
+
+def _marca_ainda_vale(campo: str, antiga: dict, nova: dict) -> bool:
+    """A marca foi posta achando a linha por CNJ, documento ou nome. Se a edicao mudou isso, ela nao vale mais."""
+    if campo == "processos":
+        if antiga.get("_match_por") == "registro":      # achado pelo id na origem: preencher o CNJ nao muda quem ele e'
+            return True
+        cnj = lambda r: re.sub(r"\D", "", str(r.get("Numero_Processo_CNJ") or ""))
+        return cnj(antiga) == cnj(nova)
+    doc_antes, doc_agora = _norm_doc(antiga.get("cpf_cnpj")), _norm_doc(nova.get("cpf_cnpj"))
+    nome_igual = _norm_nome(antiga.get("nome_completo_razao_social")) == _norm_nome(nova.get("nome_completo_razao_social"))
+    por = antiga.get("_match_por")
+    if por == "documento":
+        return doc_antes == doc_agora
+    if por:
+        return nome_igual
+    if doc_antes and doc_agora:                         # marca antiga, sem o "como achou" (lote HTE): o documento manda
+        return doc_antes == doc_agora
+    return nome_igual
+
+
+def _manter_marcas(campo: str, antiga: dict | None, nova: dict) -> dict:
+    out = {k: v for k, v in nova.items() if not str(k).startswith("_")}
+    if antiga:
+        marcas = {k: v for k, v in antiga.items() if str(k).startswith("_")}
+        if not _marca_ainda_vale(campo, antiga, nova):
+            for k in _MARCAS_DESTINO:
+                marcas.pop(k, None)
+        out.update(marcas)
+    return out
+
+
+def _so_o_que_mudou(antes: dict | None, depois: dict) -> dict:
+    """Os campos que a pessoa de fato editou no cartao. O cartao guarda uma copia que pode estar velha (a grade e a
+    conferencia mudam a linha plana, nao ele): devolver a copia inteira desfaria o que veio depois."""
+    if antes is None:
+        return dict(depois)
+    txt = lambda v: "" if v is None else str(v)
+    return {k: v for k, v in depois.items() if not str(k).startswith("_") and txt(v) != txt(antes.get(k))}
+
+
+def _com_marcas(campo: str, antigas: list, novas: list) -> list:
+    """As linhas vindas da tela, cada uma com as marcas da linha correspondente que esta no servidor."""
+    if len(antigas) == len(novas):          # o caso normal: a grade nao cria nem remove linha
+        return [_manter_marcas(campo, a, n) for a, n in zip(antigas, novas)]
+    chave = (lambda r: str(r.get("Id"))) if campo == "processos" else _chave_cliente
+    livres: dict = {}
+    for a in antigas:
+        livres.setdefault(chave(a), []).append(a)
+    return [_manter_marcas(campo, (livres.get(chave(n)) or [None]).pop(0), n) for n in novas]
+
+
 @app.post("/api/sessao/{sid}/editar")
 def editar(sid: str, req: EditarReq):
     with _LOCK:
@@ -699,13 +770,92 @@ def editar(sid: str, req: EditarReq):
         for campo, novo in (("processos", req.processos), ("clientes", req.clientes),
                             ("partes_adversas", req.partes_adversas)):
             if novo is not None:
-                data[campo] = novo
+                data[campo] = _com_marcas(campo, data.get(campo) or [], novo)
                 data.get("validacao", {}).pop(campo, None)  # dados mudaram -> revalidar
                 data.get("xlsx", {}).pop(campo, None)
         _save(sid, data)
     return {"ok": True, "n_processos": len(data.get("processos", [])),
             "n_clientes": len(data.get("clientes", [])),
             "n_partes_adversas": len(data.get("partes_adversas", []))}
+
+
+@app.get("/api/sessao/{sid}/tela")
+def sessao_tela(sid: str, i: int = 0):
+    """Aba "Tela a tela": o processo i da sessao como vai ficar no destino. So le a sessao local (ver tela.py)."""
+    return tela.montar(_load(sid), i)
+
+
+class TelaEditarReq(BaseModel):
+    i: int
+    id_linha: str
+    campos: dict[str, dict] = {}
+    fichas: list[dict] = []
+    confirmado: bool = False          # a pessoa ja viu o que a edicao muda em campos que ela nao editou
+
+
+@app.post("/api/sessao/{sid}/tela/editar")
+def sessao_tela_editar(sid: str, req: TelaEditarReq):
+    """Salva na sessao o que foi editado na "Tela a tela" (so os campos mudados). Nao fala com o NEXTT."""
+    with _LOCK:
+        data = _load(sid)
+        try:
+            r = tela_editar.aplicar(data, req.i, req.id_linha, req.campos, req.fichas, req.confirmado)
+        except tela_editar.Conflito as ex:
+            raise HTTPException(409, str(ex))
+        except tela_editar.Recusa as ex:
+            raise HTTPException(400, str(ex))
+        if r["mudou"]:
+            _save(sid, data)
+    return {"ok": True, **r}
+
+
+def _nextt_para_leitura(ambiente: str) -> NexttClient:
+    """Cliente logado, para as leituras da "Tela a tela"."""
+    ok, msg = config.tenant_ok(ambiente)
+    if not ok:
+        raise NexttError(msg)
+    cli = NexttClient(ambiente, timeout=30)
+    if not cli.valida_login():
+        cli.login(force=True)                 # o token guardado pode ter vencido
+        if not cli.valida_login():
+            raise NexttError(f"o login em '{ambiente}' foi recusado" + (f" ({cli.motivo_login})" if cli.motivo_login else ""))
+    return cli
+
+
+def _ler_processo_na_origem(origem: str, proc_id: str) -> dict:
+    """GET do Processo/Item na origem, para o lado Origem da "Tela a tela". So leitura."""
+    return _nextt_para_leitura(origem).processo_item(_pid(proc_id))
+
+
+@app.get("/api/sessao/{sid}/tela/listagens")
+def sessao_tela_listagens(sid: str):
+    """O menu de Configuracoes da "Tela a tela"."""
+    _load(sid)
+    return {"menu": listagens.menu()}
+
+
+@app.get("/api/sessao/{sid}/tela/listagem")
+def sessao_tela_listagem(sid: str, lado: str, chave: str, q: str = "", inicio: int = 0):
+    """Uma pagina de uma listagem do NEXTT (etiquetas, tipos de acao...), da origem ou do destino desta sessao. So leitura."""
+    data = _load(sid)
+    try:
+        return listagens.ler(data, lado, chave, q, inicio, _nextt_para_leitura)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+
+
+@app.get("/api/sessao/{sid}/tela/origem")
+def sessao_tela_origem(sid: str, i: int = 0):
+    """O processo i como esta na origem e o que muda ate o destino. So le o que ja esta guardado aqui."""
+    data = _load(sid)
+    return tela_origem.abrir_tela(data, i, SESS_DIR, sid, _vocab(data.get("destino")))
+
+
+@app.post("/api/sessao/{sid}/tela/origem")
+def sessao_tela_origem_ler(sid: str, i: int = 0, de_novo: bool = False):
+    """O mesmo, lendo o processo no NEXTT de origem se ainda nao ha retrato dele (sessoes trazidas antes desta aba)."""
+    data = _load(sid)
+    return tela_origem.ler(data, i, SESS_DIR, sid, _ler_processo_na_origem, _vocab(data.get("destino")), de_novo)
 
 
 def _chave_cliente(c: dict) -> str:
@@ -732,15 +882,17 @@ def editar_consolidado(sid: str, req: EditarConsReq):
         tocados = set()
 
         if req.processo is not None:
-            alvo["processo"] = req.processo
+            mudou = _so_o_que_mudou(alvo.get("processo"), req.processo)
             pid_id = req.processo.get("Id")
             plano = data.setdefault("processos", [])
             for i, row in enumerate(plano):
                 if str(row.get("Id")) == str(pid_id):
-                    plano[i] = req.processo
+                    plano[i] = _manter_marcas("processos", row, {**row, **mudou})
+                    req.processo = dict(plano[i])
                     break
             else:
                 plano.append(req.processo)
+            alvo["processo"] = req.processo
             # espelha o resumo (cabecalho do cartao) a partir do processo editado
             resumo = alvo.setdefault("resumo", {})
             resumo["numero"] = req.processo.get("Numero_Processo_CNJ") or ""
@@ -752,13 +904,16 @@ def editar_consolidado(sid: str, req: EditarConsReq):
             tocados.add("processos")
 
         if req.clientes is not None:
+            antes = alvo.get("clientes") or []
             alvo["clientes"] = req.clientes
             plano = data.setdefault("clientes", [])
             idx = {_chave_cliente(c): i for i, c in enumerate(plano)}
-            for c in req.clientes:
+            for j, c in enumerate(req.clientes):
                 k = _chave_cliente(c)
                 if k in idx:
-                    plano[idx[k]] = c
+                    atual = plano[idx[k]]
+                    mudou = _so_o_que_mudou(antes[j] if j < len(antes) else None, c)
+                    plano[idx[k]] = _manter_marcas("clientes", atual, {**atual, **mudou})
                 else:
                     idx[k] = len(plano)
                     plano.append(c)

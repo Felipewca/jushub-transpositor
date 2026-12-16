@@ -335,8 +335,10 @@ def marcar_existentes(sessao: dict, cnjs: dict) -> int:
 
     Quem esta marcado sai da validacao e do import em lotes (o filtro e' o mesmo que ja
     protege clientes e partes: `not r.get("_ja_existe")`), entao o import nao duplica.
-    Desfaz so a marca que ESTA conferencia criou (`_match_por == 'cnj'`) - e so quando o
-    destino respondeu que nao existe; sem resposta, deixa como esta. Os dois lugares porque
+    Desfaz so a marca que foi posta PELO CNJ (`_match_por == 'cnj'`) - e so quando o destino
+    respondeu que nao existe; sem resposta, deixa como esta. A marca 'registro' (processo que
+    esta ferramenta ja gravou) nao cai: la ele esta sem CNJ, entao perguntar pelo numero nao o
+    acha, e desmarcar criaria o processo de novo. Os dois lugares porque
     o cartao consolidado espelha de volta no plano (editar_consolidado): marcar so o plano
     perderia a marca na proxima edicao do cartao."""
     marcados = 0
@@ -350,7 +352,7 @@ def marcar_existentes(sessao: dict, cnjs: dict) -> int:
             row["_destino_id"] = v.get("id_destino")
             row["_match_por"] = v.get("por") or "cnj"
             return True
-        if v.get("existe") is False and row.get("_match_por") in ("cnj", "registro"):
+        if v.get("existe") is False and row.get("_match_por") == "cnj":
             for k in ("_ja_existe", "_destino_id", "_match_por"):
                 row.pop(k, None)
         return False

@@ -85,6 +85,7 @@ def aplicar(data: dict, tipo: str, origem: str, destino: dict) -> dict:
     for r in data.get(tipo) or []:
         if (r.get("nome_completo_razao_social") or "").strip() == alvo:
             r["_ja_existe"], r["_destino_id"], r["_match_por"] = True, destino["id"], "manual"
+            r["_destino_nome"] = texto
             marcadas += 1
     for k in ("validacao", "xlsx", "validacao_lotes"):
         (data.get(k) or {}).pop("processos", None)       # as linhas mudaram: valida e gera de novo

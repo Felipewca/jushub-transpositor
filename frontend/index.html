@@ -1389,6 +1389,209 @@
     input[type=text],input[type=number],input[type=password],select{min-height:44px; font-size:16px}
   }
 
+
+  /* ---------- Revisão › Tela a tela ---------- */
+  .tt-topo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+  .tt-seta{width:34px; height:34px; padding:0; border-radius:50%; border:1px solid var(--linha); background:var(--painel); color:var(--texto);
+    font-size:17px; line-height:1; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center}
+  .tt-seta:hover:not(:disabled){border-color:var(--azul-borda); color:var(--azul-texto)}
+  .tt-seta:disabled{opacity:.35; cursor:default}
+  .tt-lista{flex:1 1 260px; min-width:0; height:34px; border-radius:var(--r-c); border:1px solid var(--linha); background:var(--input); color:var(--texto);
+    padding:0 10px; font-size:13px; text-overflow:ellipsis}
+  .tt-conta{font-size:12px; color:var(--texto-3); white-space:nowrap}
+  .tt-lados{display:flex; gap:2px; padding:3px; border-radius:var(--r-c); background:var(--campo); margin-left:auto}
+  .tt-lado{border:0; background:transparent; color:var(--texto-2); font-size:12.5px; padding:6px 14px; border-radius:var(--r-p); cursor:pointer}
+  .tt-lado.on{background:var(--seg-ativo); color:var(--texto); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .tt-lado:disabled{opacity:.45; cursor:default}
+  .tt-janela{border:1px solid var(--linha); border-radius:var(--r-m); background:var(--painel); overflow:hidden}
+  .tt-cab{padding:14px 16px 12px; border-bottom:1px solid var(--linha-suave)}
+  .tt-cab-l1{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .tt-titulo{font-weight:600; font-size:14.5px}
+  .tt-num{font-family:var(--mono-f); font-size:12.5px; color:var(--texto-2)}
+  .tt-cab-l2{font-size:12px; color:var(--texto-3); margin-top:5px}
+  .tt-subs{display:flex; gap:2px; padding:0 8px; border-bottom:1px solid var(--linha-suave); overflow-x:auto}
+  .tt-sub{border:0; background:transparent; color:var(--texto-3); font-size:12.5px; padding:10px 10px 9px; cursor:pointer; white-space:nowrap;
+    border-bottom:2px solid transparent; border-radius:0}
+  .tt-sub:hover{color:var(--texto)}
+  .tt-sub.on{color:var(--texto); font-weight:600; border-bottom-color:var(--azul)}
+  .tt-sub small{font-weight:400; color:var(--texto-3); margin-left:3px}
+  .tt-corpo{padding:6px 16px 16px}
+  .tt-grupo{margin-top:14px}
+  .tt-grupo h4{margin:0 0 2px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--texto-3); font-weight:600}
+  .tt-campo{display:grid; grid-template-columns:190px minmax(0,1fr) auto; gap:4px 14px; align-items:start; padding:8px 6px;
+    border-bottom:1px solid var(--linha-suave); border-radius:6px}
+  .tt-campo.mudou{background:var(--azul-tinta)}
+  .tt-campo.alerta{background:var(--alarme-tinta)}
+  .tt-rot{font-size:12px; color:var(--texto-3); padding-top:1px}
+  .tt-val{font-size:13px; color:var(--texto); overflow-wrap:anywhere; white-space:pre-wrap; min-width:0}
+  .tt-val.vazio{color:var(--texto-3)}
+  .tt-antes{display:block; font-size:12px; color:var(--texto-3); margin-top:4px}
+  .tt-antes s{text-decoration-color:var(--alarme)}
+  .tt-nota{display:block; font-size:11.5px; color:var(--texto-3); margin-top:3px; white-space:normal}
+  .tt-nota.perigo{color:var(--alarme)}
+  .tt-chips{display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end}
+  .tt-chip{font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; white-space:nowrap; border:1px solid var(--linha);
+    background:var(--sutil); color:var(--texto-2)}
+  .tt-chip.alterado{background:var(--azul-tinta); border-color:var(--azul-borda); color:var(--azul-texto)}
+  .tt-chip.criar{background:var(--laranja-tinta); border-color:var(--laranja-borda); color:var(--laranja-texto)}
+  .tt-chip.existe,.tt-chip.gravado{background:var(--verde-tinta); border-color:var(--verde-borda); color:var(--verde-texto)}
+  .tt-chip.perigo{background:var(--alarme-tinta); border-color:var(--alarme-borda); color:var(--alarme)}
+  .tt-chip.sugestao{background:var(--roxo-tinta); border-color:var(--roxo-borda); color:var(--roxo-texto)}
+  .tt-avisos{display:flex; flex-direction:column; gap:6px; margin-top:12px}
+  .tt-aviso{font-size:12px; padding:8px 10px; border-radius:var(--r-p); background:var(--laranja-tinta); color:var(--laranja-texto)}
+  .tt-aviso.erro{background:var(--alarme-tinta); color:var(--alarme)}
+  .tt-pessoa{border:1px solid var(--linha); border-radius:var(--r-c); padding:11px 12px; margin-top:12px}
+  .tt-pessoa .l1{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .tt-pessoa .l1 b{font-size:13px; overflow-wrap:anywhere; min-width:0}
+  .tt-pessoa .l1 .tt-chips{margin-left:auto}
+  .tt-pessoa details{margin-top:8px}
+  .tt-pessoa summary{font-size:12px; color:var(--azul-texto); cursor:pointer}
+  .tt-pessoa details .tt-campo{grid-template-columns:190px minmax(0,1fr)}
+  .tt-item{display:flex; align-items:center; gap:10px; padding:9px 6px; border-bottom:1px solid var(--linha-suave); font-size:13px}
+  .tt-item > span:first-child{min-width:0; overflow-wrap:anywhere}
+  .tt-item .tt-chip{margin-left:auto; flex:none}
+  .tt-rodape{font-size:11.5px; color:var(--texto-3); margin-top:10px; line-height:1.5}
+  .tt-campo.entrou{background:var(--laranja-tinta)}
+  .tt-passo{display:grid; grid-template-columns:16px minmax(0,1fr); gap:0 4px; margin-top:6px; white-space:normal}
+  .tt-passo i{font-style:normal; color:var(--azul-texto)}
+  .tt-passo b{font-weight:600; overflow-wrap:anywhere; white-space:pre-wrap; min-width:0}
+  .tt-passo b.vazio{font-weight:400; color:var(--texto-3)}
+  .tt-passo small{grid-column:2; font-size:11.5px; color:var(--texto-3)}
+  .tt-lido{font-size:11.5px; color:var(--texto-3); margin-top:6px}
+  .tt-lido button{border:0; background:transparent; padding:0 0 0 6px; font:inherit; color:var(--azul-texto); cursor:pointer}
+  .tt-espera{padding:38px 16px; text-align:center; font-size:12.5px; color:var(--texto-3)}
+  .tt-espera .btn-ghost{margin-top:12px}
+  /* a replica da tela do NEXTT: cores e medidas tiradas da propria tela dele, sempre no tema claro dele */
+  .nx{--nx-azul:oklch(0.424 0.199 265.638); --nx-texto:oklch(0.145 0 0); --nx-cinza:oklch(0.556 0 0); --nx-borda:oklch(0.922 0 0);
+      --nx-fundo:oklch(0.967 0.003 264.542); --nx-mudou:oklch(0.424 0.199 265.638); --nx-entrou:#c2620a; --nx-alerta:oklch(0.577 0.245 27.325);
+      display:grid; grid-template-columns:minmax(0,1fr); border:1px solid var(--nx-borda); border-radius:12px; overflow:hidden;
+      background:#fff; color:var(--nx-texto); color-scheme:light; font:400 14px/1.45 ui-sans-serif,system-ui,sans-serif; text-align:left}
+  .nx *{box-sizing:border-box}
+  .nx.cheia{position:fixed; inset:8px; z-index:60; overflow:auto; box-shadow:0 0 0 100vmax rgba(0,0,0,.45); align-content:start}
+  .nx-item{display:block; width:100%; border:0; margin:0; background:transparent; color:var(--nx-texto); text-align:left; font:inherit;
+      font-size:13.5px; padding:8px 12px; border-radius:8px; min-height:0; box-shadow:none}
+  button.nx-item{cursor:pointer}
+  button.nx-item:hover{background:var(--nx-fundo)}
+  .nx-item.on, button.nx-item.on:hover{background:var(--nx-azul); color:#fff; font-weight:500}
+  .nx-area{min-width:0; background:var(--nx-fundo); display:flex; flex-direction:column}
+  .nx-barra{display:flex; align-items:center; gap:10px; background:#fff; border-bottom:1px solid var(--nx-borda); padding:0 14px; min-height:48px}
+  .nx-vistas{display:flex; gap:2px; background:var(--nx-fundo); border-radius:8px; padding:3px}
+  .nx-vista{margin:0; border:0; border-radius:6px; background:transparent; color:var(--nx-cinza); font:500 13px ui-sans-serif,system-ui,sans-serif; padding:6px 12px; min-height:0; cursor:pointer; box-shadow:none}
+  .nx-vista.on{background:var(--nx-azul); color:#fff}
+  .nx-barra b{font-size:12.5px; font-weight:500; color:var(--nx-azul); letter-spacing:.02em}
+  .nx-barra span{font-size:12px; color:var(--nx-cinza)}
+  .nx-btn{margin:0; background:#fff; color:var(--nx-texto); border:1px solid var(--nx-borda); border-radius:6px; font:500 13px ui-sans-serif,system-ui,sans-serif;
+      padding:0 10px; height:32px; min-height:0; cursor:pointer; box-shadow:none; white-space:nowrap}
+  .nx-btn:hover:not(:disabled){background:var(--nx-fundo)}
+  .nx-btn:disabled{opacity:.4; cursor:default}
+  .nx-btn.azul{background:var(--nx-azul); border-color:var(--nx-azul); color:#fff}
+  .nx-btn.azul:hover{background:var(--nx-azul); filter:brightness(1.1)}
+  .nx-barra .nx-btn{margin-left:auto}
+  .nx-pag{padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0}
+  .nx-cartao{background:#fff; border:1px solid var(--nx-borda); border-radius:10px; min-width:0}
+  .nx-topo{display:flex; gap:14px; align-items:center; padding:14px 16px}
+  .nx-icone{width:44px; height:44px; flex:none; border-radius:12px; background:var(--nx-azul); color:#fff; display:grid; place-items:center}
+  .nx-topo .l{min-width:0; display:flex; flex-direction:column; gap:4px}
+  .nx-id{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .nx-id i{font-style:normal; font-size:12px; color:var(--nx-cinza); background:oklch(0.97 0 0); border-radius:4px; padding:2px 6px}
+  .nx-sit{font-size:11px; color:var(--nx-azul); background:oklch(0.97 0.014 254.6); border:1px solid oklch(0.882 0.059 254.128); border-radius:6px; padding:2px 7px}
+  .nx-tipo{font-size:12.5px; color:var(--nx-cinza); overflow-wrap:anywhere}
+  .nx-vs{display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px}
+  .nx-vs s{text-decoration:none; color:var(--nx-cinza); font-size:11px}
+  .nx-vs u{text-decoration:none; width:20px; height:20px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; background:#e2f6e7; color:#1b8a3a}
+  .nx-vs u.r{background:#fde4e2; color:#c4352a}
+  .nx-abas{display:flex; gap:3px; overflow-x:auto; margin-bottom:-15px; position:relative; z-index:1}
+  .nx-aba{margin:0; border:1px solid transparent; border-bottom:0; border-radius:10px 10px 0 0; background:oklch(0.97 0 0 / .6); color:var(--nx-cinza);
+      font:500 13.5px ui-sans-serif,system-ui,sans-serif; padding:8px 12px 10px; min-height:0; cursor:pointer; white-space:nowrap; box-shadow:none}
+  .nx-aba.on{background:#fff; color:var(--nx-texto); border-color:var(--nx-borda)}
+  .nx-aba small{font-size:11px; background:oklch(0.97 0.014 254.6); color:var(--nx-azul); border-radius:999px; padding:1px 6px; margin-left:5px}
+  .nx-cols{display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:14px; align-items:start}
+  .nx.cheia .nx-cols{grid-template-columns:minmax(0,1fr) 340px}
+  .nx-pilha{display:flex; flex-direction:column; gap:14px; min-width:0}
+  .nx-tit{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--nx-borda); font-size:15px}
+  .nx-tit em{width:30px; height:30px; flex:none; border-radius:10px; background:oklch(0.424 0.199 265.638 / .1); color:var(--nx-azul); display:grid; place-items:center; font-style:normal; font-size:14px}
+  .nx-corpo{padding:14px; display:flex; flex-direction:column; gap:14px; container-type:inline-size}
+  .nx-sub{font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--nx-cinza); padding-top:4px}
+  .nx-sub + .nx-linha, .nx-sub + .nx-pessoa{margin-top:-4px}
+  .nx-linha{display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); gap:12px}
+  @container (max-width:520px){ .nx-linha{grid-template-columns:minmax(0,1fr)} }
+  .nx-f{min-width:0; display:flex; flex-direction:column; gap:6px}
+  .nx-rot{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:500; min-height:18px; flex-wrap:wrap}
+  .nx-lista{margin:0; border:0; background:transparent; padding:0 2px; min-height:0; height:auto; color:var(--nx-azul); font:400 11.5px ui-sans-serif,system-ui,sans-serif; cursor:pointer; box-shadow:none}
+  .nx-lista:hover{text-decoration:underline}
+  .nx-campo{display:flex; align-items:center; min-height:38px; border:1px solid rgb(229,229,229); border-radius:6px; background:#fff; padding:6px 10px;
+      font-size:13.5px; overflow-wrap:anywhere; white-space:pre-wrap; min-width:0}
+  .nx-campo.alto{align-items:flex-start; min-height:96px}
+  .nx-in{display:block; width:100%; min-width:0; margin:0; color:var(--nx-texto); font:400 13.5px/1.4 ui-sans-serif,system-ui,sans-serif; outline:none; box-shadow:none}
+  input.nx-in{height:38px; min-height:38px}
+  textarea.nx-in{resize:vertical}
+  .nx-in::placeholder{color:oklch(0.708 0 0)}
+  .nx-in:focus, .nx-f .nx-in:focus{border-color:var(--nx-azul); box-shadow:0 0 0 3px oklch(0.424 0.199 265.638 / .15)}
+  .nx-in:disabled{background:oklch(0.985 0 0); color:var(--nx-cinza)}
+  .nx-in.tocado{background:#fffbea}
+  .nx-kv.ed{grid-template-columns:150px minmax(0,1fr); gap:6px 10px; align-items:center}
+  .nx-kv.ed input.nx-in{height:32px; min-height:32px; font-size:12.5px}
+  @container (max-width:520px){ .nx-kv.ed{grid-template-columns:minmax(0,1fr); gap:3px} }
+  .nx-salvar{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:70; display:flex; align-items:center; gap:10px; background:#fff; color:oklch(0.145 0 0);
+    border:1px solid oklch(0.922 0 0); border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:10px 12px 10px 16px; font:500 13px ui-sans-serif,system-ui,sans-serif; max-width:calc(100vw - 24px); flex-wrap:wrap; justify-content:center}
+  .nx-salvar[hidden]{display:none}
+  .nx-salvar .nx-btn{border:1px solid oklch(0.922 0 0); color:oklch(0.145 0 0)}
+  .nx-salvar .nx-btn.azul{background:oklch(0.424 0.199 265.638); border-color:oklch(0.424 0.199 265.638); color:#fff}
+  .nx-campo.nada{color:oklch(0.708 0 0)}
+  .nx-campo.fora{background:oklch(0.985 0 0); border-style:dashed; color:oklch(0.66 0 0); font-size:12px}
+  .nx-f.mudou .nx-campo, .nx-pessoa.mudou{border-color:var(--nx-mudou); box-shadow:0 0 0 2px oklch(0.424 0.199 265.638 / .12)}
+  .nx-f.entrou .nx-campo, .nx-pessoa.entrou{border-color:var(--nx-entrou); box-shadow:0 0 0 2px rgba(194,98,10,.14)}
+  .nx-f.alerta .nx-campo, .nx-pessoa.alerta{border-color:var(--nx-alerta); box-shadow:0 0 0 2px oklch(0.577 0.245 27.325 / .13)}
+  .nx-flag{font-size:10.5px; font-weight:600; border-radius:999px; padding:2px 7px; background:oklch(0.97 0 0); color:var(--nx-cinza)}
+  .nx-flag.alterado{background:oklch(0.932 0.032 255.585); color:var(--nx-azul)}
+  .nx-flag.criar{background:#ffedd5; color:#9a4a06}
+  .nx-flag.perigo{background:#fde4e2; color:#a8241a}
+  .nx-flag.existe{background:#dcf5e3; color:#156c2e}
+  .nx-flag.sugestao{background:#ede9fe; color:#5b32b4}
+  .nx-notas{font-size:12px; color:var(--nx-cinza); display:flex; flex-direction:column; gap:3px; min-width:0}
+  .nx-notas:empty{display:none}
+  .nx-notas .tt-antes, .nx-notas .tt-nota{margin:0; color:var(--nx-cinza); font-size:12px}
+  .nx-notas .tt-nota b, .nx-notas .tt-passo b{color:var(--nx-texto)}
+  .nx-notas .tt-nota.perigo{color:#a8241a}
+  .nx-notas .tt-antes s{text-decoration-color:var(--nx-alerta)}
+  .nx-notas .tt-passo{margin-top:0} .nx-notas .tt-passo i{color:var(--nx-azul)} .nx-notas .tt-passo small{color:var(--nx-cinza)}
+  .nx-pessoa{border:1px solid var(--nx-borda); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px}
+  .nx-pessoa .nx-linha{--n:2}
+  .nx-pessoa details summary{font-size:12px; color:var(--nx-azul); cursor:pointer}
+  .nx-kv{display:grid; grid-template-columns:150px minmax(0,1fr); gap:3px 10px; font-size:12px; margin-top:6px}
+  .nx-kv span{color:var(--nx-cinza)} .nx-kv b{font-weight:400; overflow-wrap:anywhere}
+  .nx-vazio{font-size:12.5px; color:var(--nx-cinza); text-align:center; padding:26px 12px; border:1px solid var(--nx-borda); border-radius:10px}
+  .nx-arq{display:flex; align-items:center; gap:12px; border:1px solid var(--nx-borda); border-left:3px solid var(--nx-azul); border-radius:10px; padding:10px 12px}
+  .nx-arq div{min-width:0; display:flex; flex-direction:column; gap:2px} .nx-arq b{font-size:13px; font-weight:500; overflow-wrap:anywhere}
+  .nx-arq small{font-size:11.5px; color:var(--nx-cinza)} .nx-arq .nx-flag{margin-left:auto; flex:none}
+  .nx-conf{display:grid; grid-template-columns:230px minmax(0,1fr); gap:14px; align-items:start}
+  .nx-conf .nx-cartao.m{padding:10px; display:flex; flex-direction:column; gap:2px}
+  .nx-grupo{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--nx-cinza); padding:12px 12px 4px}
+  .nx-busca{display:flex; gap:8px; padding:12px 14px; border-bottom:1px solid var(--nx-borda)}
+  .nx-busca input{flex:1; min-width:0; height:36px; margin:0; border:1px solid rgb(229,229,229); border-radius:6px; background:#fff; color:var(--nx-texto); padding:0 10px; font:400 13.5px ui-sans-serif,system-ui,sans-serif; box-shadow:none}
+  .nx-busca .nx-btn{height:36px}
+  .nx-rolar{overflow-x:auto}
+  .nx-tab{width:100%; border-collapse:collapse; font-size:13px; background:#fff; margin:0}
+  .nx-tab th{text-align:left; font-size:11.5px; font-weight:500; letter-spacing:.03em; text-transform:uppercase; color:var(--nx-cinza); background:oklch(0.985 0 0); padding:10px 12px; border-bottom:1px solid var(--nx-borda); position:static}
+  .nx-tab td{padding:10px 12px; border-bottom:1px solid var(--nx-borda); vertical-align:top; color:var(--nx-texto); background:#fff}
+  .nx-tab td.id{color:var(--nx-azul); font-weight:500}
+  .nx-cor{display:inline-block; width:22px; height:22px; border-radius:6px; border:1px solid var(--nx-borda)}
+  .nx-pe{display:flex; align-items:center; gap:10px; padding:10px 14px; font-size:12px; color:var(--nx-cinza)}
+  .nx-pe .nx-btn:first-of-type{margin-left:auto}
+  .nx-espera{padding:42px 16px; text-align:center; font-size:13px; color:var(--nx-cinza)}
+  .nx-espera .nx-btn{margin-top:12px}
+  @media (max-width:1100px){ .nx-cols, .nx.cheia .nx-cols{grid-template-columns:minmax(0,1fr)} .nx-conf{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:760px){
+    .nx-pag{padding:10px}
+    .nx-barra{flex-wrap:wrap; padding:6px 10px} .nx-barra span{display:none}
+  }
+  .tt-sujo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; padding:8px 10px; border-radius:var(--r-p);
+    background:var(--laranja-tinta); color:var(--laranja-texto); margin-bottom:12px}
+  @media (max-width:640px){
+    .tt-campo, .tt-pessoa details .tt-campo{grid-template-columns:minmax(0,1fr)}
+    .tt-chips{justify-content:flex-start}
+    .tt-lados{margin-left:0}
+  }
   /* ---------- nada cortado nem preso por cima do conteúdo em tela estreita (08/12/2026) ---------- */
   /* nome do campo numa coluna de largura fixa: os valores começam todos no mesmo ponto */
   .kv .k,.ficha-campo .fc-rot{flex:0 0 clamp(140px,32%,280px); min-width:0; overflow-wrap:anywhere}
@@ -1993,6 +2196,7 @@
 
     <div class="tabs" style="margin-top:6px">
       <div class="tab" data-tab="consolidado" onclick="trocarAba('consolidado')" id="tabConsolidado" style="display:none">Visão consolidada <span class="cnt" id="cntCons">0</span></div>
+      <div class="tab" data-tab="tela" id="tabTela" onclick="ttAbrir()" style="display:none" title="Cada processo como vai ficar no NEXTT do destino">Tela a tela</div>
       <div class="tab active" data-tab="processos" onclick="trocarAba('processos')">Processos <span class="cnt" id="cntProc">0</span></div>
       <div class="tab" data-tab="clientes" onclick="trocarAba('clientes')">Clientes <span class="cnt" id="cntCli">0</span></div>
       <div class="tab" data-tab="partes_adversas" onclick="trocarAba('partes_adversas')">Partes Adversas <span class="cnt" id="cntPad">0</span></div>
@@ -2006,6 +2210,9 @@
       <div class="tabpane" id="pane-consolidado">
         <div class="hint" style="margin-bottom:8px" id="consHint">Um cartão por processo, com cliente, parte adversa, anexos e fichas. A edição fina dos campos segue nas abas planas.</div>
         <div id="consolidadoWrap"></div>
+      </div>
+      <div class="tabpane" id="pane-tela">
+        <div id="ttWrap"></div>
       </div>
       <div class="tabpane active" id="pane-processos">
         <div class="hint" style="margin-bottom:8px">
@@ -2275,6 +2482,11 @@ function erroDoIntermediario(status, path){
 }
 
 async function api(method, path, body){
+  if(method !== "GET" && typeof TT !== "undefined" && path.startsWith("/api/sessao/") && !path.endsWith("/tela/editar")){
+    const leva = /\/(gerar-xlsx|validar|importar|validar-lotes|importar-lotes|regras\/aplicar)$/.test(path);
+    if(leva && ttEdN()) throw new Error("Há alterações não salvas na aba Tela a tela. Salve ou descarte antes de continuar.");
+    if(TT.gradeVelha && (leva || /\/(editar|editar-consolidado)$/.test(path))) throw new Error("A revisão não recarregou depois do último salvamento. Recarregue a página antes de continuar.");
+  }
   const opt = { method, headers:{} };
   if(body !== undefined){ opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
   let resp;
@@ -2611,7 +2823,8 @@ async function recarregarSessao(){
 
 function colunasDe(arr){
   if(Array.isArray(arr) && arr.length && arr[0] && typeof arr[0]==="object"){
-    return Object.keys(arr[0]);   // ordem de inserção preservada
+    // ordem de inserção preservada. Chaves "_*" (já existe no destino etc.) são do servidor: não viram coluna
+    return Object.keys(arr[0]).filter(k => !k.startsWith("_"));
   }
   return [];
 }
@@ -2678,6 +2891,7 @@ function renderSessao(s){
   renderErrosMineracao(s.erros);
 
   // a aba consolidada só existe quando há itens; é a default p/ tipo=processos
+  const abaAntes = (document.querySelector(".tab.active") || { dataset: {} }).dataset.tab;
   const temCons = cons.length > 0;
   el("tabConsolidado").style.display = temCons ? "" : "none";
   if(temCons && (s.tipo === "processos" || s.tipo === undefined)){
@@ -2687,6 +2901,7 @@ function renderSessao(s){
     const ativa = document.querySelector(".tab.active");
     if(!ativa || (ativa.dataset.tab === "consolidado" && !temCons)) trocarAba("processos");
   }
+  ttSessaoDesenhada(abaAntes, procs.length);
 
   // reset estado de ações: nova sessão crua -> sem xlsx, sem validação
   state.validado = {};
@@ -2726,7 +2941,7 @@ function renderTabela(mountId, cols, rows, keySet, prefix){
      </table></div>`;
 }
 
-function coletarTabela(mountId, cols){
+function coletarTabela(mountId, cols, linhas){
   const mount = el(mountId);
   const inputs = mount.querySelectorAll("input.cell");
   const out = [];
@@ -2737,9 +2952,12 @@ function coletarTabela(mountId, cols){
     out[r][c] = inp.value;
   });
   // garante todas as colunas em cada linha
-  return out.map(o => {
+  return out.map((o, r) => {
     const row = {};
     for(const c of cols){ row[c] = (o && o[c]!==undefined)? o[c] : ""; }
+    // as chaves "_*" (já existe no destino etc.) não são colunas: voltam como vieram
+    const veio = (linhas || [])[r] || {};
+    for(const k in veio){ if(k.startsWith("_")) row[k] = veio[k]; }
     return row;
   });
 }
@@ -3288,14 +3506,658 @@ function trocarAba(name){
   document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("active", p.id==="pane-"+name));
 }
 
+/* ===================== TELA A TELA =====================
+   Cada processo da sessão em dois lados. Destino: como vai ficar (backend/tela.py, com as regras automáticas simuladas).
+   Origem: como está lá e o que muda no caminho (backend/tela_origem.py). Nada aqui grava no NEXTT; o lado Origem lê o
+   processo na origem quando a sessão ainda não tem o retrato dele. */
+const TT = { sid: null, i: 0, sub: "dados", dados: null, seq: 0, sujo: false, lado: "destino", org: null, orgSeq: 0,
+             tela: "processo", lista: null, listaSeq: 0, menu: null, cheia: false, ed: null, conferir: null };
+
+/* ---- edicao no lado Destino: um rascunho do processo aberto, gravado na sessao so quando a pessoa clica em Salvar ---- */
+function ttEdChave(){ const p = TT.dados && TT.dados.processo; return p ? [TT.sid, TT.dados.i, p.id_linha].join("|") : ""; }
+function ttEdDaqui(){ return TT.ed && TT.ed.chave === ttEdChave() ? TT.ed : null; }
+function ttEdN(){
+  const e = TT.ed; if(!e || e.sid !== state.sid) return 0;
+  return Object.keys(e.campos).length + Object.values(e.fichas).reduce((n, f) => n + Object.keys(f.campos).length, 0);
+}
+function ttEdDigitou(inp){
+  const p = TT.dados && TT.dados.processo; if(!p || TT.trocando) return;
+  if(!ttEdDaqui()) TT.ed = { chave: ttEdChave(), sid: TT.sid, i: TT.dados.i, id_linha: p.id_linha, campos: {}, fichas: {}, abertas: new Set(), salvando: false };
+  const e = TT.ed, v = inp.value, antes = inp.dataset.antes.replace(/\r\n?/g, "\n");
+  if(inp.dataset.col){
+    const col = inp.dataset.col;
+    if(v === antes) delete e.campos[col]; else e.campos[col] = { de: (e.campos[col] || { de: p.edicao.cru[col] || "" }).de, para: v };
+  }else{
+    const id = inp.dataset.ficha, k = inp.dataset.k;
+    const f = e.fichas[id] || { lista: id.split("|")[0], pos: parseInt(id.split("|")[1], 10), nome: inp.dataset.nome, campos: {} };
+    if(v === antes) delete f.campos[k]; else f.campos[k] = { de: f.campos[k] ? f.campos[k].de : inp.dataset.antes, para: v };
+    if(Object.keys(f.campos).length) e.fichas[id] = f; else delete e.fichas[id];
+  }
+  inp.classList.toggle("tocado", v !== antes);
+  ttEdBarra();
+}
+function ttEdBarra(){
+  const b = document.getElementById("nxSalvar"); if(!b) return;
+  const n = ttEdN(), e = TT.ed;
+  b.hidden = !n || !ttEdDaqui();
+  b.querySelector("span").textContent = e && e.salvando ? "Salvando…" : n === 1 ? "1 alteração não salva" : n + " alterações não salvas";
+  b.querySelectorAll("button").forEach(x => { x.disabled = !!(e && e.salvando); });
+}
+function ttEdDescartar(){ TT.ed = null; ttDesenhar(); }
+async function ttEdSalvar(){
+  const e = TT.ed;
+  if(!ttEdN()) return true;
+  if(e.salvando) return false;
+  if(TT.sujo){ toast("Salve as tabelas antes", "Há edições nas tabelas da revisão que ainda não foram salvas. Salve-as e volte aqui.", "warn"); return false; }
+  if(Object.values(state.consEditing || {}).some(Boolean)){ toast("Há um cartão em edição", "Salve ou cancele a edição do cartão antes de salvar aqui.", "warn"); return false; }
+  const sid = e.sid, digitado = {};
+  for(const col in e.campos) digitado[col] = e.campos[col].para.trim();
+  e.salvando = true; ttDesenhar();
+  let r;
+  const pedido = { i: e.i, id_linha: e.id_linha, campos: e.campos, fichas: Object.values(e.fichas) };
+  try{
+    r = await api("POST", `/api/sessao/${sid}/tela/editar`, pedido);
+    if(r.efeitos){
+      const linhas = r.efeitos.slice(0, 12).map(x => `• processo ${x.processo}, ${x.campo}: de “${x.antes || "vazio"}” para “${x.depois || "vazio"}”`);
+      if(r.efeitos.length > 12) linhas.push(`• e mais ${r.efeitos.length - 12}`);
+      if(!confirm("Com esta mudança, o Transpor automático passa a levar outro valor em campo que você não editou:\n\n" + linhas.join("\n") + "\n\nSalvar assim mesmo?")){
+        e.salvando = false; ttDesenhar(); return false;
+      }
+      r = await api("POST", `/api/sessao/${sid}/tela/editar`, { ...pedido, confirmado: true });
+    }
+  }catch(x){
+    e.salvando = false; ttDesenhar();
+    toast("Não salvei", (x.status === 404 && x.message === "Not Found") ? "A edição é nova: reinicie o Transpositor para ela funcionar." : x.message, "err");
+    return false;
+  }
+  if(TT.ed === e) TT.ed = null;
+  if(state.sid === sid) TT.gradeVelha = true;               // até recarregarSessao() redesenhar as tabelas
+  TT.conferir = { chave: e.chave, digitado };
+  toast("Salvo na sessão", "Vai para o NEXTT quando você transpuser.", "ok");
+  (r.avisos || []).forEach(a => toast("Confira", a, "warn"));
+  if(state.sid === sid) await recarregarSessao();            // as tabelas da revisão leem a mesma sessão
+  return true;
+}
+// depois de salvar: se uma regra do Transpor automatico troca o que acabou de ser digitado, diz na hora
+function ttConferirSalvo(d){
+  const c = TT.conferir; if(!c || c.chave !== ttEdChave()) return;
+  TT.conferir = null;
+  const vai = {}, p = d.processo;
+  p.grupos.forEach(g => g.campos.forEach(f => { vai[f.col] = [f.rotulo, f.valor, f.regras]; }));
+  p.pessoas.forEach(x => {
+    vai[x.col] = [x.papel, x.nome, (x.mudou_nome || {}).regras];
+    vai[x.col_qualificacao] = ["Qualificação de " + x.papel, x.qualificacao, (x.mudou_qualificacao || {}).regras];
+  });
+  for(const col in c.digitado){
+    const v = vai[col];
+    if(v && v[2] && v[1] !== c.digitado[col]) toast("Uma regra troca este campo", `${v[0]}: no Transpor automático vai “${v[1] || "vazio"}” (${v[2].join(" · ")}).`, "warn");
+  }
+}
+window.addEventListener("beforeunload", ev => { if(ttEdN()){ ev.preventDefault(); ev.returnValue = ""; } });
+document.addEventListener("toggle", ev => {
+  const e = ttEdDaqui(), id = ev.target.dataset && ev.target.dataset.fichaDet;
+  if(!id) return;
+  if(ev.target.open) TT.fichasAbertas.add(id); else TT.fichasAbertas.delete(id);
+}, true);
+TT.fichasAbertas = new Set();
+
+function ttAtiva(){ return !!document.querySelector("#pane-tela.active"); }
+function ttAbrir(){ trocarAba("tela"); ttCarregar(); }
+
+function ttSessaoDesenhada(abaAntes, nProcessos){
+  el("tabTela").style.display = nProcessos ? "" : "none";
+  TT.sujo = false;
+  TT.gradeVelha = false;
+  if(TT.ed && TT.ed.sid !== state.sid){                      // rascunho de outra sessão: não fica escondido esperando
+    if(Object.keys(TT.ed.campos).length || Object.keys(TT.ed.fichas).length) toast("Alterações descartadas", "O que você tinha editado na Tela a tela era de outra sessão e não foi salvo.", "warn");
+    TT.ed = null;
+  }
+  const mesma = TT.sid === state.sid;
+  if(!mesma){ TT.seq++; TT.orgSeq++; TT.sid = null; ttZerar(); el("ttWrap").innerHTML = ""; }
+  if(abaAntes !== "tela") return;
+  if(mesma && nProcessos){ trocarAba("tela"); ttCarregar(); }
+  else if(ttAtiva()) trocarAba("processos");
+}
+
+function ttZerar(){
+  TT.listaSeq++;
+  Object.assign(TT, { i: 0, sub: "dados", dados: null, lado: "destino", org: null, tela: "processo", lista: null, cheia: false });
+}
+
+async function ttCarregar(i){
+  if(!state.sid) return;
+  if(TT.sid !== state.sid){ TT.sid = state.sid; ttZerar(); }
+  if(i !== undefined && i !== TT.i && ttEdN()){
+    if(TT.ed.salvando || !confirm("Há alterações não salvas neste processo. Trocar de processo e descartá-las?")){ ttDesenhar(); return; }
+    TT.ed = null;
+  }
+  if(i !== undefined) TT.i = i;
+  TT.trocando = !!(TT.dados && TT.i !== TT.dados.i);
+  if(TT.trocando) document.querySelectorAll("#ttWrap .nx-in").forEach(x => { x.disabled = true; });
+  const seq = ++TT.seq, sid = state.sid;
+  if(!TT.dados) el("ttWrap").innerHTML = `<div class="empty">Montando a tela…</div>`;
+  try{
+    const d = await api("GET", `/api/sessao/${sid}/tela?i=${TT.i}`);
+    if(seq !== TT.seq || sid !== state.sid) return;
+    TT.dados = d; TT.i = d.i; TT.trocando = false;
+    if(d.processo) ttConferirSalvo(d);
+    TT.orgSeq++; TT.org = null;                  // a comparação depende da linha: refaz junto com ela
+    if(TT.lado === "origem" && d.processo) ttOrigemCarregar(); else ttDesenhar();
+  }catch(e){
+    if(seq !== TT.seq || sid !== state.sid) return;
+    TT.dados = null; TT.trocando = false;
+    el("ttWrap").innerHTML = (e.status === 404 && e.message === "Not Found")
+      ? `<div class="empty">Esta aba é nova: reinicie o Transpositor para ela funcionar.</div>`
+      : `<div class="errlist"><div class="e">${esc(e.message)}</div></div>`;
+  }
+}
+
+function ttPasso(n){
+  const d = TT.dados; if(!d) return;
+  const alvo = Math.max(0, Math.min(d.total - 1, TT.i + n));
+  if(alvo !== TT.i) ttCarregar(alvo);
+}
+function ttSub(nome){ TT.sub = nome; ttDesenhar(); }
+function ttLado(lado){
+  if(TT.lado === lado) return;
+  TT.lado = lado;
+  if(TT.lista) ttListaCarregar(TT.lista.chave, TT.lista.q, 0);      // a mesma listagem, agora do outro sistema
+  if(lado === "origem" && !TT.org) ttOrigemCarregar(); else ttDesenhar();
+}
+
+async function ttOrigemCarregar(deNovo){
+  const d = TT.dados; if(!d || !d.processo || TT.sid !== state.sid) return;
+  const seq = ++TT.orgSeq, sid = state.sid, i = d.i;
+  const url = `/api/sessao/${sid}/tela/origem?i=${i}`;
+  const mesmaLinha = () => sid === state.sid && TT.sid === sid && TT.dados && TT.dados.i === i;
+  const vale = () => seq === TT.orgSeq && mesmaLinha();
+  const desenhar = () => { if(TT.lado === "origem") ttDesenhar(); };   // leitura em segundo plano não mexe no Destino
+  TT.org = { estado: "carregando" }; desenhar();
+  try{
+    let o = deNovo ? null : await api("GET", url);
+    if(!vale()) return;
+    if(!o || o.estado === "sem_retrato"){
+      TT.org = { estado: "lendo" }; desenhar();
+      o = await api("POST", url + (deNovo ? "&de_novo=true" : ""));
+      if(!vale()){
+        if(deNovo && mesmaLinha()) ttOrigemCarregar();                  // foi e voltou: busca o que acabou de ser lido
+        return;
+      }
+    }
+    TT.org = o.estado === "erro" ? { ...o, deNovo: !!deNovo } : o;
+  }catch(e){
+    if(!vale()) return;
+    TT.org = { estado: "erro", deNovo: !!deNovo, motivo: (e.status === 404 && e.message === "Not Found")
+      ? "O lado Origem é novo: reinicie o Transpositor para ele funcionar." : e.message };
+  }
+  desenhar();
+}
+
+function ttNorm(s){
+  return String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+}
+// termos que a "Prévia no destino" (se já foi rodada nesta sessão) disse que o NEXTT criaria
+function ttTermosNovos(){
+  const d = pvAtual(), m = new Set();
+  if(d) for(const it of (d.vocabulario || [])) if(it.status === "criar") m.add(it.dimensao + "|" + ttNorm(it.termo));
+  return m;
+}
+function ttVaiCriarTermo(novos, dim, valor){
+  if(!dim || !valor) return [];
+  const termos = dim === "etiqueta" ? valor.split(";") : [valor];
+  return termos.map(x => x.trim()).filter(x => x && novos.has(dim + "|" + ttNorm(x)));
+}
+
+function ttMudanca(m){
+  if(!m) return "";
+  const antes = m.antes ? `antes: <s>${esc(m.antes)}</s>` : "antes: vazio";
+  return `<span class="tt-antes">${antes}</span><span class="tt-nota">${esc((m.regras || []).join(" · "))}</span>`;
+}
+function ttSugestao(s){
+  if(!s) return "";
+  return `<span class="tt-nota">Sugestão, só se você aceitar no Transpor: <b>${esc(s.valor)}</b></span>`;
+}
+function ttPassosHtml(passos){
+  return (passos || []).map(s => `<span class="tt-passo"><i>→</i><b${s.para ? "" : ` class="vazio"`}>${s.para ? esc(s.para) : "vazio"}</b><small>${esc(s.porque)}</small></span>`).join("");
+}
+const TT_ESTADO = {
+  alterado: ["alterado", "Alterado", "mudou"], entra: ["criar", "Entra no destino", "entrou"], sai: ["perigo", "Chega vazio", "alerta"],
+  no_lote: ["alterado", "Diferente no lote", "mudou"],
+};
+const TT_PESSOA_ESTADO = {
+  alterado: ["alterado", "Alterado", "mudou"], entra: ["criar", "Entra no destino", "entrou"], sai: ["perigo", "Não vai no processo", "alerta"],
+  no_lote: ["alterado", "Diferente no lote", "mudou"],
+};
+
+/* ---- o modelo de cada lado: os mesmos campos, com o valor, as marcas e as notas de cada um ---- */
+function ttVaiPelaRegra(valor, regras, rotulo){
+  return `<span class="tt-nota">${rotulo || "No Transpor automático vai"}: <b>${esc(valor || "vazio")}</b></span><span class="tt-nota">${esc((regras || []).join(" · "))}</span>`;
+}
+function ttCampoDestino(c, novos){
+  const f = { valor: c.valor ? (c.exibir || c.valor) : "", marcas: [], notas: "", tom: "", regras: null };
+  if(c.antes !== undefined){ f.marcas.push(["alterado", "Alterado"]); f.regras = c.regras || []; f.tom = "mudou"; }
+  if(c.alerta){ f.marcas.push(["perigo", "Conferir"]); f.notas += `<span class="tt-nota perigo">${esc(c.alerta)}</span>`; f.tom = "alerta"; }
+  const criar = ttVaiCriarTermo(novos, c.dim, c.valor);
+  if(criar.length){
+    f.marcas.push(["criar", "Termo será criado"]);
+    if(c.dim === "etiqueta") f.notas += `<span class="tt-nota">O destino não tem: ${esc(criar.join(" · "))}</span>`;
+    if(!f.tom) f.tom = "entrou";
+  }
+  if(c.sugestao){ f.marcas.push(["sugestao", "Sugestão"]); f.notas += ttSugestao(c.sugestao); }
+  f.resto = f.notas;
+  if(f.regras) f.notas = ttMudanca({ antes: c.antes, regras: c.regras }) + f.notas;
+  return f;
+}
+function ttCampoOrigem(c){
+  const e = TT_ESTADO[c.estado];
+  const f = { valor: c.valor ? (c.exibir || c.valor) : "", cru: c.valor, marcas: e ? [[e[0], e[1]]] : [], notas: ttPassosHtml(c.passos), tom: e ? e[2] : "" };
+  if(c.alerta){ f.marcas.push(["perigo", "Conferir"]); f.notas += `<span class="tt-nota perigo">${esc(c.alerta)}</span>`; f.tom = "alerta"; }
+  return f;
+}
+function ttPessoaDestino(p, novos){
+  const cls = { criar: "criar", existe: "existe" }[p.chave] || "";
+  const x = { papel: p.papel, nome: p.nome, qualificacao: p.qualificacao, marcas: [[cls, p.rotulo]], tom: "", cadastro: p.cadastro || [],
+              col: p.col, colQ: p.col_qualificacao, ficha: p.ficha,
+              notas: (p.mudou_nome ? `<span class="tt-nota">Nome:</span>` + ttMudanca(p.mudou_nome) : "") +
+                     (p.mudou_qualificacao || p.sugestao_qualificacao ? `<span class="tt-nota">Qualificação:</span>` + ttMudanca(p.mudou_qualificacao) + ttSugestao(p.sugestao_qualificacao) : "") +
+                     `<span class="tt-nota">${esc(p.detalhe)}</span>` };
+  x.notasEd = (p.mudou_nome ? ttVaiPelaRegra(p.nome, p.mudou_nome.regras, "Nome no Transpor automático") : "") +
+              (p.mudou_qualificacao ? ttVaiPelaRegra(p.qualificacao, p.mudou_qualificacao.regras, "Qualificação no Transpor automático") : "") +
+              ttSugestao(p.sugestao_qualificacao) + `<span class="tt-nota">${esc(p.detalhe)}</span>`;
+  if(p.mudou_nome || p.mudou_qualificacao){ x.marcas.push(["alterado", "Alterado"]); x.tom = "mudou"; }
+  if(ttVaiCriarTermo(novos, "qualificacao", p.qualificacao).length) x.marcas.push(["criar", "Qualificação será criada"]);
+  return x;
+}
+function ttPessoaOrigem(p){
+  const e = TT_PESSOA_ESTADO[p.estado];
+  const q = ttPassosHtml(p.passos_qualificacao);
+  return { papel: p.papel, nome: p.nome || "", qualificacao: p.qualificacao, marcas: e ? [[e[0], e[1]]] : [], tom: e ? e[2] : "", cadastro: [],
+           notas: (p.passos_nome.length ? `<span class="tt-nota">Nome:</span>` + ttPassosHtml(p.passos_nome) : "") +
+                  (q ? `<span class="tt-nota">Qualificação:</span>` + q : "") + (p.nota ? `<span class="tt-nota">${esc(p.nota)}</span>` : "") };
+}
+function ttModelo(d){
+  const naOrigem = TT.lado === "origem", p = d.processo;
+  const campos = {}, fica = {}, soltos = [];
+  let pessoas, situacao, avisos, id;
+  if(naOrigem){
+    const o = TT.org;
+    o.grupos.forEach(g => g.campos.forEach(c => { campos[c.col] = ttCampoOrigem(c); }));
+    o.fica.forEach(f => { (fica[f.rotulo] = fica[f.rotulo] || []).push(f.valor); });
+    pessoas = o.pessoas.map(ttPessoaOrigem);
+    situacao = o.situacao; avisos = o.avisos; id = "#" + o.id_origem;
+  }else{
+    const novos = ttTermosNovos();
+    p.grupos.forEach(g => g.campos.forEach(c => {
+      if(c.nao_vai) soltos.push([c.rotulo, c.valor]); else campos[c.col] = ttCampoDestino(c, novos);
+    }));
+    pessoas = p.pessoas.map(x => ttPessoaDestino(x, novos));
+    situacao = p.situacao; avisos = p.avisos; id = p.situacao.chave === "criar" ? "novo" : p.situacao.rotulo.toLowerCase();
+  }
+  return { naOrigem, campos, fica, soltos, pessoas, situacao, avisos, id, p };
+}
+
+/* ---- o formulario do NEXTT, na ordem e com os rotulos dele. col = coluna da planilha; fica = dado que so existe na origem ---- */
+const C = (r, o) => Object.assign({ r }, o || {});
+const NX_ADVOGADOS = [
+  [C("Advogado do cliente", { col: "Advogados" })],
+  [C("Advogado Parte Adversa", { col: "Advogado_Parte_Adversa" })],
+  [C("Colaboradores Externos", { col: "Colaborador" })],
+  [C("Equipe do processo", { col: "Equipe_Processo", lista: "equipes" })],
+];
+const NX_CARTOES = [
+  ["Dados cadastro", "▤", [
+    [null, [[C("Título (opcional)")]]],
+    ["Numeração", [[C("Número do Processo", { col: "Numero_Processo_CNJ" }), C("Número Administrativo", { col: "Numero_Administrativo" }), C("Número do Tribunal Superior", { col: "Numero_Tribunal" })]]],
+    ["Dados complementares", [
+      [C("Etiquetas", { col: "Etiquetas", lista: "etiquetas" }), C("Honorário Fixo", { col: "Honorario_Fixo" }), C("Honorário Percentual", { col: "Honorario_Percentual" })],
+      [C("Sistema judicial eletrônico", { fica: "Sistema judicial eletrônico", lista: "sistemas" }), C("Rito Processual", { fica: "Rito processual", lista: "ritos" }), C("Status do Julgamento", { col: "Status_Julgamento", lista: "julgamento" })],
+    ]],
+  ]],
+  ["Outras Informações", "ⓘ", [
+    [null, [
+      [C("Área do Direito", { fica: "Área do direito", lista: "areas" }), C("Tipo ação", { col: "Tipo_Acao", lista: "tipos_acao" })],
+      [C("Categoria do tipo de ação", { col: "Categoria_Tipo_Acao", lista: "areas" })],
+      [C("Unidade", { col: "Unidade", lista: "unidades" }), C("Situação", { col: "Situacao", lista: "situacoes" })],
+      [C("Local Físico", { col: "Local_Fisico", lista: "locais" }), C("Comarca", { col: "Comarca", lista: "comarcas" })],
+      [C("Observações", { col: "Observacoes_Processo", alto: true })],
+      [C("Processo sigiloso", { fica: "Processo sigiloso" })],
+    ]],
+  ]],
+  ["Outras informações", "⚖", [
+    ["Valores e provisionamento", [
+      [C("Valor Causa", { col: "Valor_Causa" }), C("Valor Provisionado", { fica: "Valor provisionado" }), C("Valor Contingencial", { fica: "Valor contingencial" })],
+      [C("Valor Condenação/Conciliação", { fica: "Valor de condenação ou conciliação" }), C("Valor Liquidação", { fica: "Valor de liquidação" }), C("Probabilidade de Êxito", { fica: "Probabilidade de êxito" })],
+    ]],
+    ["Datas", [
+      [C("Data Abertura", { col: "Data_Abertura" }), C("Data Autuação", { fica: "Data de autuação" }), C("Data Distribuição", { fica: "Data de distribuição" }), C("Data Citação Inicial", { fica: "Data da citação inicial" })],
+      [C("Data Trânsito em Julgado", { fica: "Trânsito em julgado" }), C("Data Liquidação", { fica: "Data de liquidação" }), C("Data Prescrição", { col: "Data_Pescrição" }), C("Data Encerramento", { col: "Data_Encerramento" })],
+    ]],
+    ["Varas e Magistrados", [
+      [C("Vara (1º Grau)", { col: "Vara", lista: "varas" }), C("Magistrado (1º Grau)", { fica: "Juiz", lista: "magistrados" })],
+      [C("Turma Câmara 2º Grau"), C("Desembargador Relator 2º Grau")],
+      [C("Turma STJ/TST/TSE/STM"), C("Ministro Relator STJ/TST/TSE/STM")],
+      [C("Turma STF"), C("Ministro Relator STF")],
+      [C("Tribunal", { col: "Tribunal", lista: "tribunais" })],
+    ]],
+  ]],
+];
+// o que a origem tem e o formulario acima nao mostra num campo proprio
+const NX_OUTROS = ["Acesso ao processo", "Outras unidades", "Setores", "Equipes", "Audiência", "Perícia", "Membros externos", "Histórico de etapas"];
+
+function nxFlags(marcas){ return marcas.map(([c, t]) => `<span class="nx-flag ${c}">${esc(t)}</span>`).join(""); }
+function nxTermo(valor, chave){
+  let v = String(valor || "").split(";")[0].split(" / ")[0];
+  if(chave === "comarcas") v = v.split("/")[0].replace(/^\s*\d+\s*-\s*/, "");
+  return v.trim();
+}
+function nxLink(chave, valor){
+  return `<button type="button" class="nx-lista" data-chave="${esc(chave)}" data-q="${esc(nxTermo(valor, chave))}" onclick="ttListaAbrir(this.dataset.chave, this.dataset.q)" title="Abrir esta listagem no NEXTT">listagem ›</button>`;
+}
+function nxEditavel(m){ return !m.naOrigem && !!m.p.edicao && !m.p.edicao.motivo; }
+function nxTrava(){ return TT.sujo || TT.trocando || (ttEdDaqui() && TT.ed.salvando) ? " disabled" : ""; }
+function nxEntrada(col, mostrado, rotulo, alto){
+  const e = ttEdDaqui(), r = e && e.campos[col];
+  const v = r ? r.para : mostrado;
+  const a = `class="nx-campo nx-in${alto ? " alto" : ""}${r ? " tocado" : ""}" data-col="${esc(col)}" data-antes="${esc(mostrado)}" aria-label="${esc(rotulo)}" placeholder="—"${nxTrava()}`;
+  return alto ? `<textarea ${a}>${esc(v)}</textarea>` : `<input ${a} value="${esc(v)}">`;
+}
+function nxCampo(def, m){
+  const cls = def.alto ? " alto" : "";
+  let f = null, dentro = "", flags = "", notas = "", tom = "";
+  if(def.col){
+    f = m.campos[def.col] || { valor: "", marcas: [], notas: "", tom: "" };
+    flags = nxFlags(f.marcas); notas = f.notas; tom = f.tom ? " " + f.tom : "";
+    if(nxEditavel(m)){
+      const cru = m.p.edicao.cru[def.col] || "";
+      dentro = nxEntrada(def.col, cru, def.r, def.alto);
+      notas = (f.regras ? ttVaiPelaRegra(f.valor, f.regras) : f.valor && f.valor !== cru ? `<span class="tt-nota">No NEXTT: <b>${esc(f.valor)}</b></span>` : "") + (f.resto || "");
+    }else dentro = `<div class="nx-campo${cls}${f.valor ? "" : " nada"}">${f.valor ? esc(f.valor) : "—"}</div>`;
+  }else if(def.fica && m.naOrigem){
+    const v = (m.fica[def.fica] || []).join(" · ");
+    dentro = `<div class="nx-campo${v ? "" : " nada"}">${v ? esc(v) : "—"}</div>`;
+    if(v){ flags = nxFlags([["perigo", "Fica na origem"]]); tom = " alerta"; }
+  }else{
+    dentro = `<div class="nx-campo fora">${m.naOrigem ? "o Transpositor não lê este campo" : "a planilha não leva"}</div>`;
+  }
+  const link = def.lista ? nxLink(def.lista, f ? f.valor : (m.fica[def.fica] || [])[0]) : "";
+  return `<div class="nx-f${tom}"><div class="nx-rot">${esc(def.r)}${flags}${link}</div>${dentro}<div class="nx-notas">${notas}</div></div>`;
+}
+function nxLinhas(linhas, m){
+  return linhas.map(l => `<div class="nx-linha" style="--n:${l.length}">${l.map(c => nxCampo(c, m)).join("")}</div>`).join("");
+}
+function nxFicha(x, m){
+  const f = x.ficha;
+  if(!m.naOrigem && f && !f.motivo){
+    const id = f.lista + "|" + f.pos, e = ttEdDaqui(), r = (e && e.fichas[id] || {}).campos || {};
+    return `<details data-ficha-det="${esc(id)}"${TT.fichasAbertas.has(id) ? " open" : ""}><summary>Dados do cadastro</summary>
+      <div class="nx-kv ed">${f.campos.map(c => `<span>${esc(c.rotulo)}</span><input class="nx-campo nx-in${r[c.k] ? " tocado" : ""}" data-ficha="${esc(id)}" data-nome="${esc(f.nome)}" data-k="${esc(c.k)}" data-antes="${esc(c.valor)}" aria-label="${esc(c.rotulo)}" placeholder="—" value="${esc(r[c.k] ? r[c.k].para : c.valor)}"${nxTrava()}>`).join("")}</div>
+      <div class="nx-notas" style="margin-top:8px">O cadastro é um só para o lote. Corrigir o nome aqui corrige também nos processos deste lote que citam esta pessoa.</div></details>`;
+  }
+  const porque = !m.naOrigem && f && f.motivo && /mais de uma pessoa/.test(f.motivo) ? `<div class="nx-notas">${esc(f.motivo)}</div>` : "";
+  if(porque) return porque;
+  return x.cadastro.length
+    ? `<details><summary>Dados do cadastro (${x.cadastro.length})</summary><div class="nx-kv">${x.cadastro.map(c => `<span>${esc(c.rotulo)}</span><b>${esc(c.valor)}</b>`).join("")}</div></details>` : "";
+}
+function nxPessoa(x, rotulo, m){
+  const ed = nxEditavel(m);
+  const nome = ed ? nxEntrada(x.col, m.p.edicao.cru[x.col] || "", rotulo, false) : `<div class="nx-campo${x.nome ? "" : " nada"}">${x.nome ? esc(x.nome) : "não havia na origem"}</div>`;
+  const qual = ed ? nxEntrada(x.colQ, m.p.edicao.cru[x.colQ] || "", "Qualificação de " + rotulo, false) : `<div class="nx-campo${x.qualificacao ? "" : " nada"}">${x.qualificacao ? esc(x.qualificacao) : "—"}</div>`;
+  return `<div class="nx-pessoa${x.tom ? " " + x.tom : ""}">
+    <div class="nx-linha">
+      <div class="nx-f"><div class="nx-rot">${esc(rotulo)}${nxFlags(x.marcas)}</div>${nome}</div>
+      <div class="nx-f"><div class="nx-rot">Qualificação processual${nxLink("qualificacoes", x.qualificacao)}</div>${qual}</div>
+    </div>
+    <div class="nx-notas">${ed ? x.notasEd : x.notas}</div>${nxFicha(x, m)}
+  </div>`;
+}
+function nxDados(m){
+  const eh = (x, pre) => String(x.papel || "").startsWith(pre);
+  const clientes = m.pessoas.filter(x => eh(x, "Cliente")), partes = m.pessoas.filter(x => eh(x, "Parte"));
+  const nada = txt => `<div class="nx-vazio">${txt}</div>`;
+  let vinculo = "";
+  if(!m.naOrigem){
+    if(m.p.sem_vinculo.length) vinculo += `<div class="nx-pessoa alerta"><div class="nx-rot">Ficam sem vínculo com o processo ${nxFlags([["perigo", "Não vincula"]])}</div>
+      <div>${m.p.sem_vinculo.map(esc).join(" · ")}</div><div class="nx-notas">A planilha do NEXTT tem duas vagas de cliente. O cadastro destas pessoas vai; o vínculo com este processo, não: ligue à mão no destino.</div></div>`;
+    if(m.p.conferir_vinculo.length) vinculo += `<div class="nx-pessoa alerta"><div class="nx-rot">Confira os clientes deste processo</div>
+      <div class="nx-notas">Na origem ele tem ${m.p.conferir_vinculo.length} clientes (${esc(m.p.conferir_vinculo.join(" · "))}) e a planilha do NEXTT leva dois. Os nomes foram editados e não dá para dizer quem ficou de fora: confira e ligue à mão no destino.</div></div>`;
+  }
+  let h = `<div class="nx-cartao"><div class="nx-tit"><em>☺</em>Pessoas do Processo</div><div class="nx-corpo">
+    <div class="nx-sub">Clientes</div>${clientes.length ? clientes.map(x => nxPessoa(x, x.papel, m)).join("") : nada("Nenhum cliente neste processo.")}${vinculo}
+    <div class="nx-sub">Partes adversas</div>${partes.length ? partes.map(x => nxPessoa(x, x.papel, m)).join("") : nada("Nenhuma parte adversa neste processo.")}
+    <div class="nx-sub">Advogados e colaboradores</div>${nxLinhas(NX_ADVOGADOS, m)}
+  </div></div>`;
+  h += NX_CARTOES.map(([titulo, ico, blocos]) => `<div class="nx-cartao"><div class="nx-tit"><em>${ico}</em>${esc(titulo)}</div><div class="nx-corpo">
+    ${blocos.map(([sub, linhas]) => (sub ? `<div class="nx-sub">${esc(sub)}</div>` : "") + nxLinhas(linhas, m)).join("")}
+  </div></div>`).join("");
+  const outros = m.naOrigem
+    ? NX_OUTROS.filter(r => m.fica[r]).map(r => [r, m.fica[r].join(" · ")])
+    : m.soltos;
+  if(outros.length){
+    h += `<div class="nx-cartao"><div class="nx-tit"><em>…</em>${m.naOrigem ? "Também na origem" : "Fora da planilha do NEXTT"}</div><div class="nx-corpo">
+      ${outros.map(([r, v]) => `<div class="nx-f alerta"><div class="nx-rot">${esc(r)}${nxFlags([["perigo", m.naOrigem ? "Fica na origem" : "Não vai"]])}</div><div class="nx-campo">${esc(v)}</div></div>`).join("")}
+    </div></div>`;
+  }
+  return h;
+}
+function nxEtapas(m){
+  return `<div class="nx-cartao"><div class="nx-tit"><em>≡</em>Etapas processuais</div><div class="nx-corpo">
+    ${nxCampo(C("Etapa atual", { col: "Etapa", lista: "etapas" }), m)}
+    ${nxCampo(C("Motivo da etapa", { col: "Motivo_Etapa" }), m)}
+    <div class="nx-notas">O histórico de etapas, as atividades, os atendimentos, as publicações e as anotações não vão nesta transposição.</div>
+  </div></div>`;
+}
+function nxAba(m){
+  const p = m.p;
+  const caixa = (titulo, ico, dentro) => `<div class="nx-cartao"><div class="nx-tit"><em>${ico}</em>${titulo}</div><div class="nx-corpo">${dentro}</div></div>`;
+  if(TT.sub === "anexos"){
+    return caixa("Anexos", "⎘", p.anexos.length
+      ? p.anexos.map(a => `<div class="nx-arq"><div><b>${esc(a.nome)}</b>${a.tamanho ? `<small>${fmtBytes(a.tamanho)}</small>` : ""}</div><span class="nx-flag perigo">Não vai na planilha</span></div>`).join("") +
+        `<div class="nx-notas">O import por planilha não leva anexos. Para levá-los, baixe na aba Anexos da revisão e suba no destino.</div>`
+      : `<div class="nx-vazio">Este processo não tem anexos no lote.</div>`);
+  }
+  if(TT.sub === "fichas"){
+    if(!p.fichas.length) return caixa("Fichas cadastradas", "▤", `<div class="nx-vazio">Este processo não tem fichas personalizadas no lote.</div>`);
+    const grupos = new Map();
+    p.fichas.forEach(f => { const g = f.grupo || "Ficha"; if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(f); });
+    return [...grupos].map(([g, fs]) => caixa(esc(g), "▤", fs.map(f => {
+      const v = limparHtml(f.valor);
+      return `<div class="nx-f"><div class="nx-rot">${esc(f.rotulo || "(sem rótulo)")}</div><div class="nx-campo${v.trim() ? "" : " nada"}">${v.trim() ? esc(v) : "—"}</div></div>`;
+    }).join(""))).join("") + `<div class="nx-notas">As fichas não vão na planilha: entram no destino depois que o processo existe (ver a aba Fichas da revisão).</div>`;
+  }
+  const nomes = { receb: "Recebimentos", pag: "Pagamentos", docext: "Documentos externos" };
+  if(nomes[TT.sub]) return caixa(nomes[TT.sub], "∅", `<div class="nx-vazio">${nomes[TT.sub]} não vão nesta transposição, e o Transpositor não lê esta aba do NEXTT.</div>`);
+  return nxDados(m);
+}
+function nxProcesso(d){
+  if(TT.lado === "origem"){
+    const o = TT.org, de = (d.origem || "origem").toUpperCase();
+    if(!o || o.estado === "carregando") return `<div class="nx-cartao nx-espera">Abrindo…</div>`;
+    if(o.estado === "lendo") return `<div class="nx-cartao nx-espera">Lendo o processo ${esc(d.processo.id_origem)} no NEXTT de ${esc(de)}…</div>`;
+    if(o.estado === "sem_origem") return `<div class="nx-cartao nx-espera">${esc(o.motivo)}</div>`;
+    if(o.estado !== "ok") return `<div class="nx-cartao nx-espera">${esc(o.motivo || "Não consegui abrir o lado Origem.")}<br>
+      <button type="button" class="nx-btn" onclick="ttOrigemCarregar(${o.deNovo ? "true" : ""})">Tentar de novo</button></div>`;
+  }
+  const m = ttModelo(d);
+  const primeiro = pre => (m.pessoas.find(x => String(x.papel || "").startsWith(pre) && x.nome) || {}).nome || "—";
+  const sit = (m.campos.Situacao || {}).valor, tipo = (m.campos.Tipo_Acao || {}).valor;
+  const abas = [["dados", "Dados cadastrais", ""], ["anexos", "Anexos", m.p.anexos.length || ""], ["fichas", "Fichas personalizadas", m.p.fichas.length || ""],
+                ["receb", "Recebimentos", ""], ["pag", "Pagamentos", ""], ["docext", "Documentos externos", ""]];
+  return `<div class="nx-cartao nx-topo">
+      <div class="nx-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/></svg></div>
+      <div class="l">
+        <div class="nx-id"><i>${esc(m.id)}</i>${sit ? `<span class="nx-sit">${esc(sit)}</span>` : ""}</div>
+        <div class="nx-tipo">${esc(tipo || "sem tipo de ação")}</div>
+        <div class="nx-vs"><u>C</u><span>${esc(primeiro("Cliente"))}</span><s>vs</s><u class="r">P</u><span>${esc(primeiro("Parte"))}</span></div>
+      </div>
+    </div>
+    <div class="nx-abas">${abas.map(([k, r, n]) => `<button type="button" class="nx-aba${TT.sub === k ? " on" : ""}" onclick="ttSub('${k}')">${esc(r)}${n !== "" ? `<small>${esc(n)}</small>` : ""}</button>`).join("")}</div>
+    <div class="nx-cols"><div class="nx-pilha">${nxAba(m)}</div>${nxEtapas(m)}</div>`;
+}
+
+/* ---- Configuracoes: as listagens do NEXTT, do lado que estiver aberto ---- */
+async function ttListaAbrir(chave, q){
+  TT.tela = "config";
+  ttListaCarregar(chave, q || "", 0);
+  if(!TT.menu){
+    try{ TT.menu = (await api("GET", `/api/sessao/${state.sid}/tela/listagens`)).menu; if(TT.dados) ttDesenhar(); }catch(e){ /* o erro aparece na propria listagem */ }
+  }
+}
+async function ttListaCarregar(chave, q, inicio){
+  if(TT.sid !== state.sid) return;
+  const seq = ++TT.listaSeq, sid = state.sid, lado = TT.lado;
+  TT.lista = { chave, q: q || "", inicio: inicio || 0, lado, dados: null, erro: "" };
+  if(TT.dados) ttDesenhar();
+  let dados = null, erro = "";
+  try{
+    dados = await api("GET", `/api/sessao/${sid}/tela/listagem?lado=${lado}&chave=${encodeURIComponent(chave)}&q=${encodeURIComponent(q || "")}&inicio=${inicio || 0}`);
+  }catch(e){
+    erro = (e.status === 404 && e.message === "Not Found") ? "As listagens são novas: reinicie o Transpositor para elas funcionarem." : e.message;
+  }
+  if(seq !== TT.listaSeq || sid !== state.sid || TT.sid !== sid || !TT.lista) return;
+  TT.lista.dados = dados; TT.lista.erro = erro;
+  if(TT.dados) ttDesenhar();
+}
+function ttListaBuscar(ev){
+  ev.preventDefault();
+  ttListaCarregar(TT.lista.chave, ev.target.q.value, 0);
+}
+function ttListaPagina(n){
+  const l = TT.lista, d = l && l.dados; if(!d) return;
+  ttListaCarregar(l.chave, l.q, Math.max(0, l.inicio + n * d.por_pagina));
+}
+function ttTela(qual){
+  TT.tela = qual;
+  if(qual === "config" && !TT.lista){ ttListaAbrir("etiquetas", ""); return; }
+  ttDesenhar();
+}
+function ttCheia(){ TT.cheia = !TT.cheia; ttDesenhar(); }
+function nxCelula(v, tipo){
+  if(tipo === "ativo") return v === true ? `<span class="nx-flag existe">Ativo</span>` : v === false ? `<span class="nx-flag perigo">Inativo</span>` : "";
+  if(tipo === "simnao") return v === true ? `<span class="nx-flag existe">Sim</span>` : v === false ? `<span class="nx-flag perigo">Não</span>` : "";
+  if(tipo === "cor") return v ? `<span class="nx-cor" style="background:${esc(v)}" title="${esc(v)}"></span>` : "";
+  return esc(v);
+}
+function nxConfig(){
+  const l = TT.lista || {}, d = l.dados;
+  let grupo = "";
+  const menu = (TT.menu || []).map(x => {
+    const cab = x.grupo !== grupo ? `<div class="nx-grupo">${esc(grupo = x.grupo)}</div>` : "";
+    return cab + `<button type="button" class="nx-item${x.chave === l.chave ? " on" : ""}" data-chave="${esc(x.chave)}" onclick="ttListaAbrir(this.dataset.chave, '')">${esc(x.titulo)}</button>`;
+  }).join("");
+  let dentro;
+  if(l.erro) dentro = `<div class="nx-espera">${esc(l.erro)}</div>`;
+  else if(!d) dentro = `<div class="nx-espera">Lendo no NEXTT…</div>`;
+  else if(d.estado !== "ok") dentro = `<div class="nx-espera">${esc(d.motivo)}<br><button type="button" class="nx-btn" onclick="ttListaPagina(0)">Tentar de novo</button></div>`;
+  else if(!d.linhas.length) dentro = `<div class="nx-espera">${l.q ? `Nenhum item com “${esc(l.q)}” nesta listagem.` : "Esta listagem está vazia."}</div>`;
+  else dentro = `<div class="nx-rolar"><table class="nx-tab"><thead><tr>${d.colunas.map(c => `<th>${esc(c.rotulo)}</th>`).join("")}</tr></thead>
+      <tbody>${d.linhas.map(r => `<tr>${r.map((v, k) => `<td${d.colunas[k].tipo === "id" ? ` class="id"` : ""}>${nxCelula(v, d.colunas[k].tipo)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <div class="nx-pe"><span>${d.inicio + 1}–${d.inicio + d.linhas.length} de ${d.total}</span>
+        <button type="button" class="nx-btn" onclick="ttListaPagina(-1)" ${d.inicio <= 0 ? "disabled" : ""}>‹ Anterior</button>
+        <button type="button" class="nx-btn" onclick="ttListaPagina(1)" ${d.inicio + d.linhas.length >= d.total ? "disabled" : ""}>Próxima ›</button></div>`;
+  return `<div class="nx-conf">
+    <div class="nx-cartao m">${menu || `<div class="nx-espera">…</div>`}</div>
+    <div class="nx-cartao">
+      <div class="nx-tit"><em>☰</em>${esc((d && d.titulo) || ((TT.menu || []).find(x => x.chave === l.chave) || {}).titulo || "Listagem")}</div>
+      <form class="nx-busca" onsubmit="ttListaBuscar(event)">
+        <input name="q" placeholder="Pesquisar" value="${esc(l.rasc ?? l.q ?? "")}" oninput="if(TT.lista) TT.lista.rasc = this.value" aria-label="Pesquisar nesta listagem">
+        <button class="nx-btn azul">Pesquisar</button>
+      </form>
+      ${dentro}
+    </div>
+  </div>`;
+}
+
+function ttDesenhar(){
+  const d = TT.dados, box = el("ttWrap");
+  if(!d || !d.processo){ box.innerHTML = `<div class="empty">Esta sessão não tem processos.</div>`; return; }
+  const p = d.processo;
+  const marca = { existe: " (já existe)", gravado: " (já gravado)" };
+  const opcoes = d.lista.map(x => `<option value="${x.i}"${x.i === d.i ? " selected" : ""}>${x.i + 1}. ${esc(x.cliente || "(sem cliente)")} × ${esc(x.parte || "—")}${marca[x.chave] || ""}</option>`).join("");
+  const naOrigem = TT.lado === "origem", conf = TT.tela === "config";
+  const ok = !naOrigem || (TT.org && TT.org.estado === "ok");
+  const sit = naOrigem ? (ok ? TT.org.situacao : null) : p.situacao;
+  const avisos = (naOrigem ? (ok ? TT.org.avisos : []) : p.avisos);
+  let faixa = "";
+  if(!conf && sit){
+    faixa = `<div class="tt-janela"><div class="tt-cab">
+      <div class="tt-cab-l1"><span class="tt-chip ${sit.chave}">${esc(sit.rotulo)}</span><span class="tt-cab-l2" style="margin:0">${esc(sit.detalhe)}</span></div>
+      ${naOrigem ? `<div class="tt-lido">${esc(TT.org.lido)}${TT.org.pode_reler ? `<button onclick="ttOrigemCarregar(true)">Ler de novo</button>` : ""}</div>` : ""}
+      ${avisos.length ? `<div class="tt-avisos">${avisos.map(a => `<div class="tt-aviso${a.gravidade === "erro" ? " erro" : ""}">${esc(a.texto)}</div>`).join("")}</div>` : ""}
+    </div></div>`;
+  }
+  const amb = ((naOrigem ? d.origem : d.destino) || (naOrigem ? "origem" : "destino")).toUpperCase();
+  const trava = p.edicao ? p.edicao.motivo : "";
+  const comoEditar = conf ? "" : naOrigem ? " Para editar, abra o Destino." : trava ? " " + esc(trava)
+    : TT.sujo ? " Para editar aqui, salve antes as edições das tabelas." : p.edicao ? " Os campos são editáveis; nada vai para o NEXTT antes de você transpor." : "";
+  const nota = conf ? `Listagens lidas agora no NEXTT de ${esc(amb)}. Troque Origem e Destino para ver a mesma listagem no outro sistema.`
+    : naOrigem ? "Em cada campo: o valor na origem e, abaixo, para o que ele vai e por quê."
+    : p.situacao.chave !== "criar" ? ""
+    : p.regras_aplicadas_em ? `As regras do escritório já foram aplicadas nesta sessão (${esc(p.regras_aplicadas_em)}).`
+    : `Esta é a prévia do <b>Transpor automático</b> com as regras do escritório que já vêm marcadas. Pela planilha manual, essas regras não rodam.`;
+  const ativo = document.activeElement;
+  let foco = null;
+  if(ativo && ativo.matches && ativo.matches("#ttWrap .nx-busca input, #ttWrap .nx-in")){
+    const s = ativo.dataset;
+    foco = { sel: [ativo.selectionStart, ativo.selectionEnd],
+             onde: s.col ? `.nx-in[data-col="${CSS.escape(s.col)}"]` : s.ficha ? `.nx-in[data-ficha="${CSS.escape(s.ficha)}"][data-k="${CSS.escape(s.k)}"]` : ".nx-busca input" };
+  }
+  box.innerHTML = `
+    ${TT.sujo ? `<div class="tt-sujo"><span>Há edições nas tabelas que ainda não foram salvas. Esta aba mostra o que está salvo.</span>
+      <button class="btn-ghost btn-sm" onclick="salvarEdicoes()">Salvar e atualizar</button></div>` : ""}
+    <div class="tt-topo">
+      <button class="tt-seta" onclick="ttPasso(-1)" ${d.i <= 0 ? "disabled" : ""} aria-label="Processo anterior">‹</button>
+      <select class="tt-lista" onchange="ttCarregar(parseInt(this.value, 10))" aria-label="Escolher o processo">${opcoes}</select>
+      <button class="tt-seta" onclick="ttPasso(1)" ${d.i >= d.total - 1 ? "disabled" : ""} aria-label="Próximo processo">›</button>
+      <span class="tt-conta">${d.i + 1} de ${d.total}</span>
+      <div class="tt-lados">
+        <button class="tt-lado${naOrigem ? " on" : ""}" onclick="ttLado('origem')">Origem · ${esc((d.origem || "origem").toUpperCase())}</button>
+        <button class="tt-lado${naOrigem ? "" : " on"}" onclick="ttLado('destino')">Destino · ${esc((d.destino || "destino").toUpperCase())}</button>
+      </div>
+    </div>
+    ${TT.cheia ? "" : faixa}
+    <div class="nx${TT.cheia ? " cheia" : ""}" style="${faixa && !TT.cheia ? "margin-top:10px" : ""}">
+      <div class="nx-area">
+        <div class="nx-barra"><div class="nx-vistas"><button type="button" class="nx-vista${conf ? "" : " on"}" onclick="ttTela('processo')">Processo</button><button type="button" class="nx-vista${conf ? " on" : ""}" onclick="ttTela('config')">Listagens</button></div>
+          <b>${esc(amb)}</b><span>${naOrigem ? "origem" : "destino"}</span>
+          <button type="button" class="nx-btn" onclick="ttCheia()">${TT.cheia ? "Fechar tela cheia" : "Expandir"}</button></div>
+        <div class="nx-pag">${TT.cheia ? faixa : ""}${conf ? nxConfig() : nxProcesso(d)}</div>
+      </div>
+    </div>
+    <div class="nx-salvar" id="nxSalvar" hidden><span></span>
+      <button type="button" class="nx-btn" onclick="ttEdDescartar()">Descartar</button>
+      <button type="button" class="nx-btn azul" onclick="ttEdSalvar()">Salvar</button></div>
+    <div class="tt-rodape">${nota}${comoEditar}${conf ? "" : " As setas ← e → do teclado também trocam de processo."}</div>`;
+  ttEdBarra();
+  const alvo = foco && box.querySelector(foco.onde);
+  if(alvo && !alvo.disabled){ alvo.focus(); alvo.setSelectionRange(foco.sel[0], foco.sel[1]); }
+}
+
+document.addEventListener("input", e => {
+  if(e.target.matches && e.target.matches("#sessaoCard input.cell")) TT.sujo = true;
+  if(e.target.matches && e.target.matches("#ttWrap .nx-in")) ttEdDigitou(e.target);
+});
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && TT.cheia && ttAtiva() && !el("modalRoot").innerHTML.trim()){ ttCheia(); return; }
+  if((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  if(!ttAtiva() || !TT.dados || el("modalRoot").innerHTML.trim()) return;
+  if(e.target.closest && e.target.closest("input, select, textarea, [contenteditable]")) return;
+  if(!el("pane-tela").offsetParent) return;                 // a revisão não está na tela
+  e.preventDefault();
+  ttPasso(e.key === "ArrowLeft" ? -1 : 1);
+});
+
 /* ===================== SALVAR EDIÇÕES ===================== */
 async function salvarEdicoes(){
   if(!state.sid) return;
+  if(TT.gradeVelha){
+    await recarregarSessao();
+    if(TT.gradeVelha){ toast("Não salvei", "A revisão não recarregou depois do último salvamento. Recarregue a página.", "err"); return false; }
+  }
   const btn = el("btnSalvar"); btn.dataset._label="salvando…"; busy(btn,true);
   try{
-    const processos       = coletarTabela("tblProcessos",      state.colsProc);
-    const clientes        = coletarTabela("tblClientes",       state.colsCli);
-    const partes_adversas = coletarTabela("tblPartesAdversas", state.colsPad);
+    const processos       = coletarTabela("tblProcessos",      state.colsProc, (state.sessao || {}).processos);
+    const clientes        = coletarTabela("tblClientes",       state.colsCli, (state.sessao || {}).clientes);
+    const partes_adversas = coletarTabela("tblPartesAdversas", state.colsPad, (state.sessao || {}).partes_adversas);
     const r = await api("POST",`/api/sessao/${state.sid}/editar`, { processos, clientes, partes_adversas });
     // editar invalida validações anteriores de todos os tipos
     for(const t of Object.keys(state.validado)){ state.validado[t]=false; setImportEnabled(t,false); }
@@ -3303,6 +4165,8 @@ async function salvarEdicoes(){
     const nc = r.n_clientes ?? clientes.length;
     const na = r.n_partes_adversas ?? partes_adversas.length;
     toast("Edições salvas", `${np} proc · ${nc} cli · ${na} adv`, "ok");
+    TT.sujo = false;
+    if(ttAtiva()) ttCarregar();
     return true;
   }catch(e){
     toast("Falha ao salvar", e.message, "err");
@@ -3321,6 +4185,7 @@ async function escolherTransposicao(modo){
   fecharMenuTranspor();
   // a planilha e o assistente leem a SESSAO no servidor, nao a tela: edicao de tabela nao salva
   // seria perdida (o assistente recarrega a sessao). Salva antes; se nao salvar, nao segue.
+  if(ttEdN()){ toast("Há alterações não salvas", "Salve ou descarte o que você editou na aba Tela a tela antes de transpor.", "warn"); return; }
   if(!(await salvarEdicoes())) return;
   if(modo === "auto"){ abrirTransposicao(); return; }
   await gerarXlsx();                                   // manual: gera as planilhas...
@@ -3351,10 +4216,20 @@ async function gerarXlsx(){
 const DEDUP_LABEL = { clientes:"Clientes", partes_adversas:"Partes adversas" };
 async function checarDuplicatas(){
   if(!state.sid){ toast("Sem sessão","Minere antes de checar.","warn"); return; }
+  // a tela recarrega no fim: edição não salva se perderia
+  if(Object.values(state.consEditing || {}).some(Boolean)){
+    toast("Há um cartão em edição", "Salve ou cancele a edição do cartão antes de analisar as duplicidades.", "warn");
+    return;
+  }
+  if(TT.sujo && !(await salvarEdicoes())) return;
   const btn = el("btnDedupPartes"); btn.dataset._label="checando destino…"; busy(btn,true);
   el("dedupBox").innerHTML = `<span class="muted small">buscando clientes e partes adversas no destino (pode levar alguns segundos)…</span>`;
   try{
     const r = await api("POST",`/api/sessao/${state.sid}/dedup-pessoas`, { tipos:["clientes","partes_adversas"] });
+    // o servidor trocou nomes nos processos pela grafia do destino: recarrega, mantendo a aba aberta
+    const aba = (document.querySelector(".tab.active") || { dataset: {} }).dataset.tab;
+    await recarregarSessao();
+    if(aba) trocarAba(aba);
     renderDedup(r.resultados||{});
     state.xlsxGerado = false;                 // rows mudaram -> re-gerar xlsx
     renderActionBlocks([]);                   // desabilita validar/commit até re-gerar
@@ -3788,6 +4663,7 @@ async function removerDecisao(btn){
 
 /* ===================== DOWNLOAD ===================== */
 function baixarXlsx(tipo){
+  if(ttEdN()){ toast("Há alterações não salvas", "Salve ou descarte o que você editou na aba Tela a tela antes de baixar a planilha.", "warn"); return; }
   if(!state.sid){ toast("Sem sessão","Minere antes de baixar.","warn"); return; }
   if(!state.xlsxGerado){ toast("Gere as planilhas","Clique em \"Gerar planilhas (.xlsx)\" antes de baixar.","warn"); return; }
   window.location.href = `/api/download/${state.sid}/${tipo}`;
