@@ -1528,7 +1528,17 @@
   .nx-in::placeholder{color:oklch(0.708 0 0)}
   .nx-in:focus, .nx-f .nx-in:focus{border-color:var(--nx-azul); box-shadow:0 0 0 3px oklch(0.424 0.199 265.638 / .15)}
   .nx-in:disabled{background:oklch(0.985 0 0); color:var(--nx-cinza)}
-  .nx-in.tocado{background:#fffbea}
+  .nx-in.nx-acin{padding-right:28px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 9px center}
+  .nx-in.tocado{background-color:#fffbea}
+  .nx-ac{position:fixed; z-index:80; box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain; background:#fff; color:oklch(0.145 0 0); color-scheme:light;
+      border:1px solid oklch(0.922 0 0); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.14); padding:4px; font:400 13px/1.4 ui-sans-serif,system-ui,sans-serif; text-align:left}
+  .nx-ac[hidden]{display:none}
+  .nx-ac-it{display:flex; flex-direction:column; gap:1px; padding:7px 9px; border-radius:6px; cursor:pointer; overflow-wrap:anywhere}
+  .nx-ac-it:hover{background:oklch(0.975 0.003 264.542)}
+  .nx-ac-it.on{background:oklch(0.932 0.032 255.585)}
+  .nx-ac-it b{font-weight:600; color:oklch(0.424 0.199 265.638)}
+  .nx-ac-it small{font-size:11px; color:oklch(0.556 0 0)}
+  .nx-ac-msg{padding:7px 9px; font-size:12px; color:oklch(0.556 0 0)}
   .nx-kv.ed{grid-template-columns:150px minmax(0,1fr); gap:6px 10px; align-items:center}
   .nx-kv.ed input.nx-in{height:32px; min-height:32px; font-size:12.5px}
   @container (max-width:520px){ .nx-kv.ed{grid-template-columns:minmax(0,1fr); gap:3px} }
@@ -3802,7 +3812,7 @@ const NX_ADVOGADOS = [
   [C("Advogado do cliente", { col: "Advogados" })],
   [C("Advogado Parte Adversa", { col: "Advogado_Parte_Adversa" })],
   [C("Colaboradores Externos", { col: "Colaborador" })],
-  [C("Equipe do processo", { col: "Equipe_Processo", lista: "equipes" })],
+  [C("Equipe do processo", { col: "Equipe_Processo" })],
 ];
 const NX_CARTOES = [
   ["Dados cadastro", "▤", [
@@ -3858,7 +3868,8 @@ function nxTrava(){ return TT.sujo || TT.trocando || (ttEdDaqui() && TT.ed.salva
 function nxEntrada(col, mostrado, rotulo, alto){
   const e = ttEdDaqui(), r = e && e.campos[col];
   const v = r ? r.para : mostrado;
-  const a = `class="nx-campo nx-in${alto ? " alto" : ""}${r ? " tocado" : ""}" data-col="${esc(col)}" data-antes="${esc(mostrado)}" aria-label="${esc(rotulo)}" placeholder="—"${nxTrava()}`;
+  const ac = !alto && NX_AC[col];
+  const a = `class="nx-campo nx-in${alto ? " alto" : ""}${ac ? " nx-acin" : ""}${r ? " tocado" : ""}" data-col="${esc(col)}" data-antes="${esc(mostrado)}" aria-label="${esc(rotulo)}" placeholder="—"${ac ? ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nxAc" autocomplete="off"` : ""}${nxTrava()}`;
   return alto ? `<textarea ${a}>${esc(v)}</textarea>` : `<input ${a} value="${esc(v)}">`;
 }
 function nxCampo(def, m){
@@ -3879,7 +3890,8 @@ function nxCampo(def, m){
   }else{
     dentro = `<div class="nx-campo fora">${m.naOrigem ? "o Transpositor não lê este campo" : "a planilha não leva"}</div>`;
   }
-  const link = def.lista ? nxLink(def.lista, f ? f.valor : (m.fica[def.fica] || [])[0]) : "";
+  const noCampo = def.col && NX_AC[def.col] && nxEditavel(m) && !nxTrava();
+  const link = def.lista && !noCampo ? nxLink(def.lista, f ? f.valor : (m.fica[def.fica] || [])[0]) : "";
   return `<div class="nx-f${tom}"><div class="nx-rot">${esc(def.r)}${flags}${link}</div>${dentro}<div class="nx-notas">${notas}</div></div>`;
 }
 function nxLinhas(linhas, m){
@@ -3905,7 +3917,7 @@ function nxPessoa(x, rotulo, m){
   return `<div class="nx-pessoa${x.tom ? " " + x.tom : ""}">
     <div class="nx-linha">
       <div class="nx-f"><div class="nx-rot">${esc(rotulo)}${nxFlags(x.marcas)}</div>${nome}</div>
-      <div class="nx-f"><div class="nx-rot">Qualificação processual${nxLink("qualificacoes", x.qualificacao)}</div>${qual}</div>
+      <div class="nx-f"><div class="nx-rot">Qualificação processual${ed && !nxTrava() ? "" : nxLink("qualificacoes", x.qualificacao)}</div>${qual}</div>
     </div>
     <div class="nx-notas">${ed ? x.notasEd : x.notas}</div>${nxFicha(x, m)}
   </div>`;
@@ -3994,19 +4006,239 @@ function nxProcesso(d){
     <div class="nx-cols"><div class="nx-pilha">${nxAba(m)}</div>${nxEtapas(m)}</div>`;
 }
 
+/* ---- a listagem no proprio campo: abre embaixo dele e filtra conforme se digita. So le o NEXTT do destino. ----
+   Listagem que cabe numa pagina e' lida uma vez e filtrada aqui; a que nao cabe e' pesquisada no NEXTT (a busca de la
+   ignora acento). Escolher um item so preenche o campo: entra no rascunho como se tivesse sido digitado. */
+const NX_AC = {
+  Qualificacao_do_Cliente_01: { lista: "qualificacoes" }, Qualificacao_do_Cliente_02: { lista: "qualificacoes" },
+  Qualificacao_Parte_Adversa_01: { lista: "qualificacoes" }, Qualificacao_Parte_Adversa_02: { lista: "qualificacoes" },
+  Etiquetas: { lista: "etiquetas", varios: true }, Status_Julgamento: { lista: "julgamento" },
+  Tipo_Acao: { lista: "tipos_acao", detalhe: 2 }, Categoria_Tipo_Acao: { lista: "areas" },
+  Unidade: { lista: "unidades" }, Situacao: { lista: "situacoes" }, Local_Fisico: { lista: "locais" },
+  Comarca: { lista: "comarcas" }, Vara: { lista: "varas", detalhe: 3 }, Tribunal: { lista: "tribunais", detalhe: 3 },
+  Etapa: { lista: "etapas" },
+  Equipe_Processo: { pessoas: true, varios: true }, Colaborador: { pessoas: true, varios: true },
+};
+const AC = { inp: null, box: null, seq: 0, itens: [], sel: -1, timer: 0, onde: null, cache: new Map() };
+const AC_VALE = 5 * 60000, AC_MAX = 60;
+
+function acDe(t){
+  return t && t.matches && t.matches("#ttWrap input.nx-in[data-col]") && !t.disabled && TT.lado === "destino" ? NX_AC[t.dataset.col] : null;
+}
+function acUnicos(itens){
+  const vistos = new Set();
+  return itens.filter(x => { const k = ttNorm(x.t + "|" + x.d); if(!x.t || vistos.has(k)) return false; vistos.add(k); return true; });
+}
+function acOrdenar(itens, q){
+  const nq = ttNorm(q);
+  const nota = x => { const n = ttNorm(x.t);
+    return !nq ? 0 : n === nq ? 0 : n.startsWith(nq) ? 1 : n.includes(" " + nq) ? 2 : n.includes(nq) ? 3 : 4; };
+  return itens.map(x => [nota(x), x]).sort((a, b) => a[0] - b[0] || a[1].t.localeCompare(b[1].t, "pt", { numeric: true })).map(x => x[1]);
+}
+function acFiltrar(itens, q){
+  const palavras = ttNorm(q).split(" ").filter(Boolean);
+  const ok = acOrdenar(itens.filter(x => { const n = ttNorm(x.t + " " + x.d); return palavras.every(w => n.includes(w)); }), q);
+  return { itens: ok.slice(0, AC_MAX), total: ok.length };
+}
+function acGuardar(chave, fazer){
+  const ja = AC.cache.get(chave);
+  if(ja && Date.now() - ja.quando < AC_VALE) return ja.p;
+  if(AC.cache.size > 400) AC.cache.clear();
+  const p = fazer();
+  AC.cache.set(chave, { quando: Date.now(), p });
+  p.catch(() => { if((AC.cache.get(chave) || {}).p === p) AC.cache.delete(chave); });   // o que falhou tenta de novo
+  return p;
+}
+async function acLerListagem(cfg, sid, q){
+  const d = await api("GET", `/api/sessao/${sid}/tela/listagem?lado=destino&chave=${cfg.lista}&q=${encodeURIComponent(q)}&inicio=0`);
+  if(d.estado !== "ok") throw new Error(d.motivo || "Não consegui ler a listagem.");
+  const ativo = d.colunas.findIndex(c => c.tipo === "ativo");
+  const deProcesso = d.colunas.findIndex(c => c.rotulo === "Etiqueta processo");
+  const itens = d.linhas.filter(r => (ativo < 0 || r[ativo] !== false) && (deProcesso < 0 || r[deProcesso] !== false))
+    .map(r => ({ t: String(r[1] || "").trim(), d: cfg.detalhe ? String(r[cfg.detalhe] || "").trim() : "" }));
+  const u = acUnicos(itens);   // o rodape "Mostrando X de Y" so vale quando ha outra pagina, nao quando tiramos inativos
+  return { itens: u, total: d.total > d.linhas.length ? d.total : u.length, completa: !q && d.total <= d.linhas.length };
+}
+async function acLerPessoas(destino){
+  const r = await api("GET", `/api/vocabulario/sugestoes/colaborador?todas=true${destino ? "&destino=" + encodeURIComponent(destino) : ""}`);
+  const itens = acUnicos((r.results || []).map(x => ({ t: String(x.text || "").trim(), d: "" })));
+  if(!itens.length) throw new Error("Não consegui ler as pessoas no NEXTT" + (r.erro ? ": " + r.erro : "."));
+  return { itens, total: itens.length, completa: true };
+}
+function acBase(cfg){ return [TT.sid, (TT.dados && TT.dados.destino) || "", cfg.pessoas ? "pessoas" : cfg.lista].join("|"); }
+function acInicio(cfg){
+  const sid = TT.sid, destino = (TT.dados && TT.dados.destino) || "";
+  return acGuardar(acBase(cfg), () => cfg.pessoas ? acLerPessoas(destino) : acLerListagem(cfg, sid, ""));
+}
+async function acBuscar(cfg, q, vale){
+  const base = acBase(cfg), sid = TT.sid;
+  const ini = await acInicio(cfg);
+  if(ini.completa) return acFiltrar(ini.itens, q);
+  if(!ttNorm(q)) return { itens: acOrdenar(ini.itens, ""), total: ini.total };
+  if(!vale()) return null;
+  const r = await acGuardar(base + "|" + ttNorm(q), () => acLerListagem(cfg, sid, q));
+  return { itens: acOrdenar(r.itens, q), total: r.total };
+}
+function acSeg(inp, cfg){    // o trecho em edição: o campo todo ou, em campo de vários valores, o que está entre ";"
+  const v = inp.value;
+  if(!cfg.varios) return { a: 0, b: v.length };
+  const c = inp.selectionStart ?? v.length;
+  const a = c > 0 ? v.lastIndexOf(";", c - 1) + 1 : 0;
+  let b = v.indexOf(";", c); if(b < 0) b = v.length;
+  return { a, b };
+}
+function acMarca(t, q){
+  const nq = ttNorm(q); if(!nq) return esc(t);
+  let s = ""; const onde = [];
+  for(let i = 0; i < t.length; i++){
+    const c = t[i].normalize("NFKD").replace(/[̀-ͯ]/g, "").toUpperCase();
+    for(let j = 0; j < c.length; j++) onde.push(i);
+    s += c;
+  }
+  const p = s.indexOf(nq); if(p < 0) return esc(t);
+  const a = onde[p], b = onde[p + nq.length - 1] + 1;
+  return esc(t.slice(0, a)) + "<b>" + esc(t.slice(a, b)) + "</b>" + esc(t.slice(b));
+}
+function acFechar(){
+  AC.seq++; clearTimeout(AC.timer);
+  if(AC.inp) AC.inp.setAttribute("aria-expanded", "false");
+  AC.inp = null; AC.itens = []; AC.sel = -1; AC.onde = null;
+  if(AC.box) AC.box.hidden = true;
+}
+function acAberta(){ return !!(AC.inp && AC.box && !AC.box.hidden); }
+function acPosicionar(){
+  if(!acAberta()) return;
+  if(!AC.inp.isConnected || !AC.inp.offsetParent){ acFechar(); return; }
+  const r = AC.inp.getBoundingClientRect(), vv = window.visualViewport;
+  const topo = vv ? vv.offsetTop : 0, fundo = vv ? vv.offsetTop + vv.height : window.innerHeight, larg = document.documentElement.clientWidth;
+  if(r.bottom < topo || r.top > fundo){ acFechar(); return; }
+  const w = Math.min(Math.max(r.width, 280), larg - 16);
+  const abaixo = fundo - r.bottom - 10, acima = r.top - topo - 10, sobe = abaixo < 180 && acima > abaixo;
+  const s = AC.box.style;
+  s.width = w + "px";
+  s.left = Math.max(8, Math.min(r.left, larg - w - 8)) + "px";
+  s.maxHeight = Math.max(90, Math.min(300, sobe ? acima : abaixo)) + "px";
+  s.top = sobe ? "auto" : (r.bottom + 4) + "px";
+  s.bottom = sobe ? (window.innerHeight - r.top + 4) + "px" : "auto";
+}
+function acMostrar(html){
+  if(!AC.box){
+    AC.box = document.createElement("div");
+    AC.box.className = "nx-ac"; AC.box.id = "nxAc"; AC.box.setAttribute("role", "listbox");
+    AC.box.addEventListener("mousedown", e => e.preventDefault());           // o foco fica no campo
+    AC.box.addEventListener("click", e => {
+      const it = e.target.closest && e.target.closest("[data-n]");
+      if(it) acEscolher(parseInt(it.dataset.n, 10));
+    });
+    document.body.appendChild(AC.box);
+  }
+  AC.box.innerHTML = html; AC.box.hidden = false; AC.box.scrollTop = 0; AC.sel = -1;
+  AC.inp.setAttribute("aria-expanded", "true");
+  acPosicionar();
+}
+function acLista(r, q){
+  AC.itens = r.itens;
+  let h = r.itens.map((x, n) => `<div class="nx-ac-it" role="option" data-n="${n}"><span>${acMarca(x.t, q)}</span>${x.d ? `<small>${esc(x.d)}</small>` : ""}</div>`).join("");
+  if(!r.itens.length) h = `<div class="nx-ac-msg">${ttNorm(q) ? `Nenhum item com “${esc(q)}” nesta lista. O que você digitou fica como está.` : "Esta lista está vazia."}</div>`;
+  else if(r.total > r.itens.length) h += `<div class="nx-ac-msg">Mostrando ${r.itens.length} de ${r.total}. Continue digitando para filtrar.</div>`;
+  acMostrar(h);
+}
+function acAbrir(inp, digitando){
+  const cfg = acDe(inp); if(!cfg) return;
+  if(AC.inp && AC.inp !== inp) acFechar();
+  // onde o item escolhido vai entrar fica decidido agora: mexer o cursor depois não muda o alvo. Sem digitar (clique ou
+  // seta), campo de vários valores ganha mais um valor; o que já está nele só é trocado quando se digita por cima.
+  const v = inp.value, s = acSeg(inp, cfg);
+  let q = "";
+  if(digitando){ q = v.slice(s.a, s.b).trim(); AC.onde = { a: s.a, b: s.b, valor: v }; }
+  else AC.onde = cfg.varios && v.trim() ? { acrescenta: true, valor: v } : { a: 0, b: v.length, valor: v };
+  AC.inp = inp; AC.sel = -1;
+  if(AC.box) AC.box.querySelectorAll(".on").forEach(x => x.classList.remove("on"));
+  const seq = ++AC.seq;
+  const vale = () => seq === AC.seq && AC.inp === inp && inp.isConnected && document.activeElement === inp;
+  clearTimeout(AC.timer);
+  if(!acAberta()) acMostrar(`<div class="nx-ac-msg">Procurando…</div>`);
+  AC.timer = setTimeout(async () => {
+    let r;
+    try{ r = await acBuscar(cfg, q, vale); }
+    catch(e){ if(vale()){ AC.itens = []; acMostrar(`<div class="nx-ac-msg">${esc(e.message)}</div>`); } return; }
+    if(r && vale()) acLista(r, q);
+  }, q ? 160 : 0);
+}
+function acMover(passo){
+  const els = AC.box.querySelectorAll("[data-n]"); if(!els.length) return;
+  AC.sel = AC.sel < 0 ? (passo > 0 ? 0 : els.length - 1) : (AC.sel + passo + els.length) % els.length;
+  els.forEach((x, n) => { x.classList.toggle("on", n === AC.sel); x.setAttribute("aria-selected", n === AC.sel); });
+  els[AC.sel].scrollIntoView({ block: "nearest" });
+}
+function acEscolher(n){
+  const inp = AC.inp, it = AC.itens[n], cfg = acDe(inp), o = AC.onde;
+  if(!it) return;                                              // ainda procurando
+  if(!cfg || !o || !inp.isConnected || inp.value !== o.valor){ acFechar(); return; }
+  const v = o.valor;
+  let antes, depois = "";
+  if(o.acrescenta){
+    const base = v.replace(/[;\s]+$/, "");
+    const jaTem = base.split(";").some(x => ttNorm(x) === ttNorm(it.t));
+    antes = jaTem ? v : (base ? base + "; " : "") + it.t;
+  }else{
+    antes = v.slice(0, o.a).replace(/\s+$/, "");
+    antes = (antes ? antes + " " : "") + it.t;
+    depois = v.slice(o.b);
+  }
+  inp.value = antes + depois;
+  inp.setSelectionRange(antes.length, antes.length);
+  const coluna = inp.dataset.col;
+  acFechar();
+  ttEdDigitou(inp);
+  // o mesmo nome de tipo existe em áreas diferentes: a área do item escolhido vai junto, na coluna dela
+  if(coluna === "Tipo_Acao" && it.d){
+    const cat = document.querySelector('#ttWrap input.nx-in[data-col="Categoria_Tipo_Acao"]');
+    if(cat && !cat.disabled && ttNorm(cat.value) !== ttNorm(it.d)){
+      cat.value = it.d;
+      ttEdDigitou(cat);
+      toast("Categoria ajustada", `Este tipo de ação é de ${it.d}: a categoria do processo foi junto.`, "ok");
+    }
+  }
+}
+document.addEventListener("focusin", e => {
+  const cfg = acDe(e.target);
+  if(cfg) acInicio(cfg).catch(() => {});                       // adianta a leitura: ao digitar a lista já está aqui
+});
+document.addEventListener("focusout", e => { if(AC.inp && e.target === AC.inp) acFechar(); });
+document.addEventListener("click", e => {
+  if(acDe(e.target) && document.activeElement === e.target && !(acAberta() && AC.inp === e.target)) acAbrir(e.target, false);
+});
+document.addEventListener("input", e => {
+  if(acDe(e.target) && document.activeElement === e.target) acAbrir(e.target, true);
+});
+document.addEventListener("keydown", e => {
+  if(!acDe(e.target) || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+  const aberta = acAberta() && AC.inp === e.target;
+  if(e.key === "ArrowDown" && !aberta){ e.preventDefault(); acAbrir(e.target, false); return; }
+  if(!aberta) return;
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); acMover(e.key === "ArrowDown" ? 1 : -1); }
+  else if(e.key === "Enter" && AC.sel >= 0){ e.preventDefault(); acEscolher(AC.sel); }
+  else if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); acFechar(); }
+  else if(e.key === "Tab") acFechar();
+}, true);
+document.addEventListener("scroll", e => { if(acAberta() && e.target !== AC.box) acPosicionar(); }, true);
+window.addEventListener("resize", acPosicionar);
+if(window.visualViewport) window.visualViewport.addEventListener("resize", acPosicionar);
+
 /* ---- Configuracoes: as listagens do NEXTT, do lado que estiver aberto ---- */
 async function ttListaAbrir(chave, q){
   TT.tela = "config";
   ttListaCarregar(chave, q || "", 0);
   if(!TT.menu){
-    try{ TT.menu = (await api("GET", `/api/sessao/${state.sid}/tela/listagens`)).menu; if(TT.dados) ttDesenhar(); }catch(e){ /* o erro aparece na propria listagem */ }
+    try{ TT.menu = (await api("GET", `/api/sessao/${state.sid}/tela/listagens`)).menu; if(TT.dados && TT.tela === "config") ttDesenhar(); }catch(e){ /* o erro aparece na propria listagem */ }
   }
 }
 async function ttListaCarregar(chave, q, inicio){
   if(TT.sid !== state.sid) return;
   const seq = ++TT.listaSeq, sid = state.sid, lado = TT.lado;
   TT.lista = { chave, q: q || "", inicio: inicio || 0, lado, dados: null, erro: "" };
-  if(TT.dados) ttDesenhar();
+  if(TT.dados && TT.tela === "config") ttDesenhar();
   let dados = null, erro = "";
   try{
     dados = await api("GET", `/api/sessao/${sid}/tela/listagem?lado=${lado}&chave=${encodeURIComponent(chave)}&q=${encodeURIComponent(q || "")}&inicio=${inicio || 0}`);
@@ -4015,7 +4247,7 @@ async function ttListaCarregar(chave, q, inicio){
   }
   if(seq !== TT.listaSeq || sid !== state.sid || TT.sid !== sid || !TT.lista) return;
   TT.lista.dados = dados; TT.lista.erro = erro;
-  if(TT.dados) ttDesenhar();
+  if(TT.dados && TT.tela === "config") ttDesenhar();
 }
 function ttListaBuscar(ev){
   ev.preventDefault();
@@ -4068,6 +4300,7 @@ function nxConfig(){
 }
 
 function ttDesenhar(){
+  acFechar();
   const d = TT.dados, box = el("ttWrap");
   if(!d || !d.processo){ box.innerHTML = `<div class="empty">Esta sessão não tem processos.</div>`; return; }
   const p = d.processo;
