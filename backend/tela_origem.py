@@ -500,8 +500,7 @@ def montar(data: dict, i: int, retratos: dict, vocab) -> dict:
 
     linhas = data.get("processos") or []
     sit = tela._situacao(row, tela._gravadas(data).get(i))
-    travado = bool(((data.get("import_lotes") or {}).get("processos") or {}).get("committed"))
-    sim = tela._simular(data, linhas[i], tela._do_processo(data, row).get("proc_id"), rodam=sit["chave"] == "criar" and not travado)
+    sim = tela._simular(data, linhas[i], tela._do_processo(data, row).get("proc_id"), rodam=sit["chave"] == "criar")
     compara = sit["chave"] != "existe"            # o que ja existe no destino e' pulado: nada a comparar
     cru = _cru(det)
     cad = _Cadeia(data, row, sim, mapeada, fixos, na_mineracao)

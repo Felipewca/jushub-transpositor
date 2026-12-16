@@ -93,7 +93,8 @@ confere("sem CNJ: avisa que nao da para conferir", "Sem CNJ" in tela.montar(s, 2
 g = sessao()
 g["import_lotes"] = {"processos": {"tamanho_lote": 1, "committed": [1]}}
 confere("lote gravado conta so as linhas sem _ja_existe", [x["chave"] for x in tela.montar(g, 0)["lista"]] == ["criar", "existe", "gravado"])
-confere("com lote gravado, nao simula regra (o Transpor nao aplicaria)", campo(tela.montar(g, 0)["processo"], "Situacao")["valor"] == "SITUACAO VELHA")
+confere("com lote gravado, a linha que ainda vai mostra a regra (o Transpor a aplica nela)", campo(tela.montar(g, 0)["processo"], "Situacao")["valor"] == "SITUACAO NOVA")
+confere("e a linha ja gravada nao", "antes" not in campo(tela.montar(g, 2)["processo"], "Situacao"))
 g2 = sessao()
 g2["import"] = {"processos": {"_committed": True}}
 confere("import inteiro gravado", [x["chave"] for x in tela.montar(g2, 0)["lista"]] == ["gravado", "existe", "gravado"])

@@ -59,10 +59,15 @@ def _txt(v) -> str:
 
 
 def _gravadas(data: dict, tipo: str = "processos") -> dict:
-    """{posicao da linha em data[tipo] -> numero do lote (1..)} das linhas que esta sessao ja gravou no destino.
-    Os lotes sao fatias por posicao das linhas SEM _ja_existe (mesma conta do /importar-lotes)."""
+    """{posicao da linha em data[tipo] -> numero do lote (1..)} das linhas que esta sessao ja gravou no destino, ou
+    que sairam para o NEXTT e ficaram sem resposta. A marca e' da linha (lotes.py); a conta por posicao so' vale para
+    sessao antiga que ainda nao passou por lotes.migrar."""
+    linhas = data.get(tipo) or []
     tudo = bool(((data.get("import") or {}).get(tipo) or {}).get("_committed"))
     il = (data.get("import_lotes") or {}).get(tipo) or {}
+    if il.get("por_linha") or any(r.get("_gravado") or r.get("_envio") for r in linhas):
+        marcas = ((i, r.get("_gravado") or r.get("_envio")) for i, r in enumerate(linhas))
+        return {i: (m.get("lote") or 0) + 1 for i, m in marcas if m}
     feitos = set(il.get("committed") or [])
     n = il.get("tamanho_lote") or 100
     out, p = {}, 0
@@ -83,6 +88,8 @@ def trava_linha(data: dict, i: int) -> str:
     """Por que a linha i nao se edita ('' = edita)."""
     if (data.get("processos") or [])[i].get("_ja_existe"):
         return "Este processo já existe no destino e é pulado na transposição: editar aqui não mudaria nada lá."
+    if (data["processos"][i].get("_envio")):
+        return "Este processo foi enviado ao NEXTT e a resposta não chegou. Confira lá e resolva o lote no Transpor antes de editar."
     if i in _gravadas(data):
         return "Esta sessão já gravou este processo no destino: editar aqui não muda o que está lá."
     return ""
@@ -123,9 +130,8 @@ def rotulo_de(col: str) -> str:
 def vai(data: dict, i: int) -> dict:
     """A linha i como o Transpor automatico a levaria, com as regras que ja vem marcadas."""
     row = data["processos"][i]
-    travado = bool(((data.get("import_lotes") or {}).get("processos") or {}).get("committed"))
     criar = _situacao(row, _gravadas(data).get(i))["chave"] == "criar"
-    return _simular(data, row, _do_processo(data, row).get("proc_id"), rodam=criar and not travado)["linha"]
+    return _simular(data, row, _do_processo(data, row).get("proc_id"), rodam=criar)["linha"]
 
 
 def _situacao(row: dict, lote) -> dict:
@@ -330,9 +336,8 @@ def montar(data: dict, i: int = 0) -> dict:
     row = linhas[i]
     item = _do_processo(data, row)
     sit = _situacao(row, gravadas.get(i))
-    # depois que um lote foi gravado o Transpor nao aplica mais regra nenhuma nesta sessao (/regras/aplicar recusa)
-    travado = bool(((data.get("import_lotes") or {}).get("processos") or {}).get("committed"))
-    sim = _simular(data, row, item.get("proc_id"), rodam=sit["chave"] == "criar" and not travado)
+    # as regras so' valem para o que ainda vai: linha gravada ou em envio sem resposta nao muda (/regras/aplicar)
+    sim = _simular(data, row, item.get("proc_id"), rodam=sit["chave"] == "criar")
 
     avisos = [{"gravidade": "pergunta", "texto": t} for t in sim["perguntas"]]
     avisos += [{"gravidade": "aviso", "texto": "Uma regra do escritório falhou nesta linha: " + t} for t in sim["falhas"]]

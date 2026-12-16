@@ -29,6 +29,12 @@ class NexttError(RuntimeError):
 _TOKEN_CACHE: dict = {}  # tenant_key -> token obtido por login (evita relogin por request)
 
 
+def _com_status(status: int, erro):
+    """O codigo HTTP junto do erro: quem grava precisa distinguir 'recusou' (4xx) de 'nao sei se gravou' (5xx)."""
+    erro.status = status
+    return erro
+
+
 class NexttClient:
     def __init__(self, tenant_key: str, token: str | None = None, timeout: int = 60,
                  ajustes: dict | None = None):
@@ -69,19 +75,19 @@ class NexttClient:
         kw.setdefault("timeout", self.timeout)
         r = self.s.request(method, self._url(path), **kw)
         if r.status_code in (401, 403):
-            raise NexttError(
+            raise _com_status(r.status_code, NexttError(
                 f"{r.status_code} em {path} - token do tenant '{self.tenant_key}' "
                 f"ausente/expirado. Renove NEXTT_TOKEN_{self.tenant_key.upper()}."
-            )
+            ))
         try:
             data = r.json()
         except ValueError:
-            raise NexttError(f"{method} {path} -> {r.status_code}, resposta nao-JSON")
+            raise _com_status(r.status_code, NexttError(f"{method} {path} -> {r.status_code}, resposta nao-JSON"))
         if r.status_code >= 400:
             # 400/404/422/500 com corpo JSON NAO sao sucesso (ex.: commit
             # 'No database selected'). Levanta para nao virar falso-positivo.
             msg = data.get("message") if isinstance(data, dict) else None
-            raise NexttError(f"{method} {path} -> {r.status_code}: {msg or data}")
+            raise _com_status(r.status_code, NexttError(f"{method} {path} -> {r.status_code}: {msg or data}"))
         return data
 
     # ---- AUTH -----------------------------------------------------------

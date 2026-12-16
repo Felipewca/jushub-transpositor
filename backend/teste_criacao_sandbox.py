@@ -85,6 +85,8 @@ def main() -> int:
     tipo = _primeiro_real(cli, "/api/ProcessoTipoAcao/Select2/%s")
     sit = _primeiro_real(cli, "/api/ProcessoSituacao/Select2/%s")
     uni = _primeiro_real(cli, "/api/Unidade/Select2/%s")
+    etapa = _primeiro_real(cli, "/api/ProcessoFaseProcessual/Select2/%s")
+    advogado = next(iter(cli.iter_pessoas(4)), None)
     cliente = None
     d = cli._req("GET", "/api/Pessoa/ClienteSelect2Detail/%s?term=" % cli.slug)
     for r in (d.get("results") or []):
@@ -92,10 +94,10 @@ def main() -> int:
             cliente = r
             break
     for rot, v in (("tipoAcao", tipo), ("situacao", sit), ("unidade", uni),
-                   ("cliente", cliente)):
+                   ("etapa", etapa), ("advogado", advogado), ("cliente", cliente)):
         print("   %-10s id=%-6s %s" % (rot, (v or {}).get("id"),
                                        str((v or {}).get("text"))[:44]))
-    if not all((tipo, sit, uni, cliente)):
+    if not all((tipo, sit, uni, etapa, advogado, cliente)):
         print("   faltou ingrediente - nao da' para montar o payload")
         return 1
 
@@ -115,6 +117,8 @@ def main() -> int:
         "tipoAcao": tipo["id"],
         "situacao": sit["id"],
         "unidade": uni["id"],
+        "processoFaseProcessual": etapa["id"],
+        "advogados": [advogado["id"]],
         "listaClienteQualificacao": [{"idPessoa": cliente["id"],
                                       "idProcessoQualificacaoPartes": 1}],
         "observacoesProcesso": ("<p>TESTE AUTOMATICO do Transpositor - vinculo/criacao. "

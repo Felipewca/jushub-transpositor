@@ -670,6 +670,18 @@ class PontaNextt:
         corpo["idsFichasPersonalizadas"] = [
             x["id"] for x in fx if isinstance(x, dict) and x.get("id")]
 
+        # A equipe do processo: a tela reenvia os ids (HAR: "equipe": ["10003"]). Ir [] apagava a equipe num PUT
+        # de um campo qualquer. Ja' os usuarios liberados num processo sigiloso nunca foram capturados preenchidos:
+        # sem saber o formato, nao se envia.
+        eq = o.get("equipe") or []
+        if not isinstance(eq, list) or any(not (isinstance(x, dict) and x.get("id")) for x in eq):
+            raise RuntimeError("a equipe do processo %s veio num formato que nao conheco; nao envio o PUT "
+                               "porque ele a apagaria" % pid)
+        corpo["equipe"] = [str(x["id"]) for x in eq]
+        if o.get("usuariosProcessoSigiloso"):
+            raise RuntimeError("o processo %s tem usuarios liberados no sigilo e nao sei reenvia-los no PUT; "
+                               "altere este processo na tela do NEXTT" % pid)
+
         # idEquipe, idSetor e membrosExternos vao VAZIOS, como a tela manda - mesmo
         # que o item mostre valores. Conferido com prova: depois do PUT da tela (que
         # mandou [] nos tres), o item de 10621 CONTINUA com equipes=[6] e setores=[3].
@@ -787,14 +799,6 @@ class PontaNextt:
             frontend_base=config.spa_origin(self.tenant),
             usar_cache_token=False)
 
-    def _um_select2(self, ep: str):
-        """Primeiro item real de um Select2 (pulando 'Todos'/'Sem etapa')."""
-        d = self._cliente()._req("GET", ep % self._cliente().slug)
-        for r in (d.get("results") or []):
-            if str(r.get("id")) not in ("0", "-1"):
-                return r
-        return None
-
     def _completar_processo(self, payload: dict) -> dict:
         """Preenche o que o NEXTT exige e o vinculo nao carrega.
 
@@ -806,33 +810,26 @@ class PontaNextt:
             'Prazo invalido - Prazo nao informado'            -> dataPrazoEtapa: data
             HTTP 200 'Processo cadastrado com sucesso'
 
-        Os valores default vem do proprio destino (Select2), nunca inventados. Sao
-        placeholders explicitos: advogado e etapa corretos sao decisao de escritorio,
-        e quem transpoe nao sabe. Por isso ficam visiveis em observacoesProcesso.
+        Advogado, etapa, tipo de acao, situacao e unidade NAO sao preenchidos aqui quando faltam. Ate' 2026-12-16
+        este metodo punha o primeiro item do Select2 do destino, e o processo nascia com o advogado, a etapa ou a
+        unidade de outro caso, sem nada na tela dizendo isso. Faltou: recusa, e quem chama mostra o que falta.
         """
         import datetime
         p = dict(payload)
         p.pop("_origem", None)
         origem = payload.get("_origem", "")
 
-        if not p.get("advogados"):
-            adv = self._um_select2("/api/Pessoa/AdvogadoSelect2Detail/%s")
-            if adv:
-                p["advogados"] = [adv["id"]]
-        if not p.get("processoFaseProcessual"):
-            fase = self._um_select2("/api/ProcessoFaseProcessual/Select2/%s")
-            if fase:
-                p["processoFaseProcessual"] = fase["id"]
+        if not isinstance(p.get("unidade"), int) and p.get("idUnidade"):
+            p["unidade"] = p["idUnidade"][0]
+        faltam = [rotulo for campo, rotulo in (("tipoAcao", "tipo de acao"), ("situacao", "situacao"),
+                                               ("unidade", "unidade"), ("advogados", "advogado"),
+                                               ("processoFaseProcessual", "etapa processual"))
+                  if not p.get(campo)]
+        if faltam:
+            raise ValueError("nao crio o processo sem " + ", ".join(faltam))
         if not p.get("dataPrazoEtapa"):
             p["dataPrazoEtapa"] = (datetime.date.today()
                                    + datetime.timedelta(days=30)).isoformat()
-        for campo, ep in (("tipoAcao", "/api/ProcessoTipoAcao/Select2/%s"),
-                          ("situacao", "/api/ProcessoSituacao/Select2/%s"),
-                          ("unidade", "/api/Unidade/Select2/%s")):
-            if not isinstance(p.get(campo), int):
-                it = self._um_select2(ep)
-                if it:
-                    p[campo] = it["id"]
         if not p.get("aberto"):
             p["aberto"] = datetime.date.today().isoformat()
         # A ORIGEM fica escrita no proprio registro. E' o rastro que permite a
@@ -860,9 +857,12 @@ class PontaNextt:
             esc = self._escritor()
             r = esc.criar_processo(self._completar_processo(payload), dry_run=False,
                                    idempotency_key=assinatura.get("cnj") or None)
+            # o core so' marca verificacao no timeout de socket; um 5xx (o 504 do proxy) tambem pode ter gravado
+            st = r.get("status_http")
+            incerto = bool(r.get("verificacao_necessaria")) or (not r.get("ok") and isinstance(st, int) and (st >= 500 or st == 408))
             return {"ok": bool(r.get("ok")),
                     "id_destino": r.get("nextt_id"),
-                    "verificacao_necessaria": bool(r.get("verificacao_necessaria")),
+                    "verificacao_necessaria": incerto,
                     "aviso": r.get("aviso", ""),
                     "erro": r.get("mensagem") or r.get("erro")}
         if entidade == "atividades":

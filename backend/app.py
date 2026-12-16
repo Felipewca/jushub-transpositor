@@ -12,6 +12,7 @@ Nada grava em producao sem confirmacao explicita (CLAUDE.md 0.1/0.6).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -35,12 +36,14 @@ import config
 import criacao_pasta
 import decisoes
 import descoberta
+import direto
 import equivalencia
 import exigencias
 import transpostos
 import pessoas_destino
 import fichas_destino
 import incongruencias
+import lotes
 import conhecimento
 import sugestoes
 import tela
@@ -161,7 +164,8 @@ def _load(sid: str) -> dict:
     p = _sess_path(sid)
     if not p.exists():
         raise HTTPException(404, f"sessao {sid} nao encontrada")
-    return json.loads(p.read_text(encoding="utf-8"))
+    # sessao gravada por versao antiga: os lotes por posicao viram marca na linha antes de qualquer uso
+    return lotes.migrar(json.loads(p.read_text(encoding="utf-8")))
 
 
 def _save(sid: str, data: dict) -> None:
@@ -383,6 +387,14 @@ class DecisaoReq(BaseModel):
     acao: str = "mapear"        # 'mapear' | 'criar_novo' | 'ignorar'
     destino: str | None = None  # alvo no destino (obrigatorio se acao='mapear')
     nota: str | None = None
+
+
+class ResolverLoteReq(BaseModel):
+    tipo: str                   # 'clientes' | 'partes_adversas' | 'processos'
+    lote: int
+    envio: str = ""             # id do envio que a pessoa estava vendo: numero de lote se repete, o id nao
+    entrou: bool                # o que a pessoa viu no NEXTT
+    confirmar: bool = False
 
 
 class LotesReq(BaseModel):
@@ -908,12 +920,24 @@ def editar_consolidado(sid: str, req: EditarConsReq):
             alvo["clientes"] = req.clientes
             plano = data.setdefault("clientes", [])
             idx = {_chave_cliente(c): i for i, c in enumerate(plano)}
+            chaves_novas = {_chave_cliente(c) for c in req.clientes}
             for j, c in enumerate(req.clientes):
                 k = _chave_cliente(c)
+                era = antes[j] if j < len(antes) else None
+                k_era = _chave_cliente(era) if era is not None else None
+                if k not in idx and len(req.clientes) == len(antes) and k_era in idx and k_era not in chaves_novas:
+                    velha = plano[idx[k_era]]
+                    if velha.get("_gravado") or velha.get("_envio"):
+                        # daqui nao da' para saber se e' o nome corrigido ou outra pessoa, e errar duplica ou some com alguem
+                        raise HTTPException(409, "“%s” já foi enviado ao NEXTT por esta sessão, então o nome e o CPF/CNPJ dele não se "
+                                                 "trocam aqui. Se é uma correção, faça na tela do NEXTT. Se é outra pessoa, adicione-a."
+                                                 % (velha.get("nome_completo_razao_social") or ""))
                 if k in idx:
                     atual = plano[idx[k]]
-                    mudou = _so_o_que_mudou(antes[j] if j < len(antes) else None, c)
+                    mudou = _so_o_que_mudou(era, c)
                     plano[idx[k]] = _manter_marcas("clientes", atual, {**atual, **mudou})
+                elif k in {_chave_cliente(x) for x in antes}:
+                    continue    # ja estava no cartao, sem mudanca: se a linha dele tem outro nome hoje (regra), nao recria
                 else:
                     idx[k] = len(plano)
                     plano.append(c)
@@ -928,22 +952,46 @@ def editar_consolidado(sid: str, req: EditarConsReq):
             "n_clientes": len(data.get("clientes", []))}
 
 
+def _digital_pendentes(linhas: list) -> str:
+    """Impressao das linhas que a planilha leva: muda se uma marca ou uma celula delas mudar."""
+    vao = [{k: v for k, v in r.items() if not str(k).startswith("_")} for r in lotes.pendentes(linhas)]
+    return hashlib.sha256(json.dumps(vao, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _planilha_vale(data: dict, tipo: str, digital: str | None) -> bool:
+    """A planilha (ou o anexo validado) com esta impressao ainda e' o que falta gravar? Sem impressao = gerada pela
+    versao antiga, que levava todas as linhas: so' vale se todas continuam pendentes."""
+    linhas = _rows_do_tipo(data, tipo)
+    if not lotes.pendentes(linhas):
+        return False
+    if digital is None:
+        return all(lotes.pendente(r) for r in linhas)
+    return digital == _digital_pendentes(linhas)
+
+
+_PLANILHA_VELHA = ("os registros a gravar mudaram desde que esta planilha foi gerada (ja existe no destino, ja gravado ou "
+                   "envio sem resposta): gere as planilhas de novo e valide antes de continuar")
+
+
 @app.post("/api/sessao/{sid}/gerar-xlsx")
 def gerar_xlsx(sid: str):
+    """So' as linhas pendentes (lotes.pendentes): o /importar grava o anexo desta planilha inteiro."""
     with _LOCK:
         data = _load(sid)
-        xlsx, avisos = {}, {}
+        xlsx, avisos, digitais = {}, {}, {}
         # clientes e partes adversas sao pessoas -> ambos usam template_clientes
-        if data.get("clientes"):
-            p, av = xlsx_io.gerar_clientes_xlsx(data["clientes"], f"{sid}_clientes.xlsx")
-            xlsx["clientes"] = str(p); avisos["clientes"] = av
-        if data.get("partes_adversas"):
-            p, av = xlsx_io.gerar_clientes_xlsx(data["partes_adversas"], f"{sid}_partes.xlsx")
-            xlsx["partes_adversas"] = str(p); avisos["partes_adversas"] = av
-        if data.get("processos"):
-            p, av = xlsx_io.gerar_processos_xlsx(data["processos"], f"{sid}_processos.xlsx")
-            xlsx["processos"] = str(p); avisos["processos"] = av
-        data["xlsx"] = xlsx
+        for tipo, sufixo in (("clientes", "clientes"), ("partes_adversas", "partes"), ("processos", "processos")):
+            linhas = _rows_do_tipo(data, tipo)
+            vao = lotes.pendentes(linhas)
+            if not vao:
+                if linhas:
+                    avisos[tipo] = [f"nenhuma planilha: os {len(linhas)} registro(s) ja existem no destino, ja foram "
+                                    "gravados ou estao num envio sem resposta"]
+                continue
+            p, av = _gerar_xlsx_lote(tipo, vao, f"{sid}_{sufixo}.xlsx")
+            xlsx[tipo] = str(p); avisos[tipo] = av
+            digitais[tipo] = _digital_pendentes(linhas)
+        data["xlsx"], data["xlsx_linhas"] = xlsx, digitais
         data["validacao"] = {}  # xlsx regenerado -> validacao anterior fica stale
         _save(sid, data)
     return {"ok": True, "xlsx": xlsx, "avisos_template": avisos}
@@ -955,6 +1003,8 @@ def download(sid: str, tipo: str):
     path = data.get("xlsx", {}).get(tipo)
     if not path or not Path(path).exists():
         raise HTTPException(404, f"xlsx '{tipo}' nao gerado - chame /gerar-xlsx antes")
+    if not _planilha_vale(data, tipo, (data.get("xlsx_linhas") or {}).get(tipo)):
+        raise HTTPException(409, _PLANILHA_VELHA)
     return FileResponse(path, filename=f"import_{tipo}.xlsx",
                         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
@@ -966,6 +1016,9 @@ def validar(sid: str, req: ValidarReq):
     path = data.get("xlsx", {}).get(req.tipo)
     if not path or not Path(path).exists():
         raise HTTPException(400, "gere o xlsx antes (/gerar-xlsx)")
+    digital = (data.get("xlsx_linhas") or {}).get(req.tipo)
+    if not _planilha_vale(data, req.tipo, digital):
+        raise HTTPException(409, _PLANILHA_VELHA)
     dest_key = _checar_destino(_destino_da_sessao(data))
     dest = NexttClient(dest_key)
     if not dest.valida_login():
@@ -984,8 +1037,10 @@ def validar(sid: str, req: ValidarReq):
     passou = _validacao_passou(req.tipo, res)
     with _LOCK:
         data = _load(sid)
+        if (data.get("xlsx_linhas") or {}).get(req.tipo) != digital or not _planilha_vale(data, req.tipo, digital):
+            raise HTTPException(409, _PLANILHA_VELHA)      # mudou enquanto a planilha subia
         data.setdefault("validacao", {})[req.tipo] = {
-            "id_anexo": id_anexo, "resultado": res, "novos_termos": novos, "passou": passou}
+            "linhas": digital, "id_anexo": id_anexo, "resultado": res, "novos_termos": novos, "passou": passou}
         _save(sid, data)
     return {"ok": True, "tipo": req.tipo, "id_anexo": id_anexo,
             "resultado": res, "novos_termos": novos, "passou": passou}
@@ -1001,22 +1056,55 @@ def importar(sid: str, req: ImportarReq):
         data = _load(sid)
         if data.get("import", {}).get(req.tipo, {}).get("_committed"):
             raise HTTPException(409, f"'{req.tipo}' ja foi importado nesta sessao (idempotencia)")
+        linhas = _rows_do_tipo(data, req.tipo)
+        if any(r.get("_envio") for r in linhas):
+            raise HTTPException(409, "ha um envio de " + req.tipo + " sem resposta do NEXTT: confira no destino e "
+                                     "resolva antes de gravar de novo (Gravar em lotes mostra quais)")
+        if any(r.get("_gravado") for r in linhas):
+            raise HTTPException(409, "parte de " + req.tipo + " ja foi gravada nesta sessao: use Gravar em lotes, "
+                                     "que leva so o que falta")
         val = data.get("validacao", {}).get(req.tipo)
         if not val:
             raise HTTPException(400, "valide antes de importar (/validar)")
         if not _validacao_passou(req.tipo, val.get("resultado", {})):
             raise HTTPException(400, "a validacao do NEXTT reprovou este lote - corrija e revalide antes de gravar")
+        if not _planilha_vale(data, req.tipo, val.get("linhas")):
+            raise HTTPException(409, _PLANILHA_VELHA)
         id_anexo = val["id_anexo"]
         dest = NexttClient(dest_key)
+        alvo = lotes.pendentes(linhas)
+        origem, pids = data.get("origem") or "", _origens_das_linhas(data, req.tipo, alvo)
+        outra = _trava_de_outra(data, dest_key, pids, sid)
+        if outra:
+            raise HTTPException(409, outra)
+        lotes.numerar(alvo)
+        lotes.marcar_envio(linhas, [r["_lid"] for r in alvo], 0)
+        _save(sid, data)                  # antes de enviar: se o servidor cair agora, o envio fica como incerto
+        transpostos.abrir_envio(origem, dest_key, pids, sid)
         try:
             res = (dest.commit_cliente_excel(id_anexo, req.tipo) if req.tipo in ("clientes", "partes_adversas")
                    else dest.commit_processo_excel(id_anexo))
-        except NexttError as e:
-            raise HTTPException(502, f"gravacao falhou: {e}")
+        except Exception as e:  # noqa: BLE001
+            nao = lotes.certamente_nao_gravou(e)
+            lotes.fechar_envio(linhas, 0, "nao_gravado" if nao else "incerto")
+            _save(sid, data)
+            if nao:
+                transpostos.fechar_envio(origem, dest_key, pids, sid)
+            if isinstance(e, celula.SemPermissao):
+                raise
+            if nao:
+                raise HTTPException(502, f"gravacao falhou: {e}")
+            raise HTTPException(502, "o NEXTT nao respondeu depois de receber o pedido: os registros podem ter sido "
+                                     f"gravados. Confira no destino antes de tentar de novo. ({e})")
         ok = res.get("success") is True   # default conservador: ausencia != sucesso
         res["_committed"] = ok
+        res["por_linha"] = True
+        lotes.fechar_envio(linhas, 0, "gravado" if ok else "nao_gravado")
         data.setdefault("import", {})[req.tipo] = res
         _save(sid, data)
+        if ok and pids:
+            transpostos.registrar(origem, dest_key, pids, sid)
+        transpostos.fechar_envio(origem, dest_key, pids, sid)
     return {"ok": ok, "tipo": req.tipo, "resultado": res}
 
 
@@ -1025,15 +1113,19 @@ def validar_lotes(sid: str, req: LotesReq):
     """PREVIEW em lotes (sem commit): valida o tipo inteiro em fatias de tamanho_lote
     e agrega os novos termos + erros. Resolve o 504 do Cloudflare no acervo grande."""
     data = _load(sid)
-    rows = [r for r in _rows_do_tipo(data, req.tipo) if not r.get("_ja_existe")]  # exclui dedup
+    rows = lotes.pendentes(_rows_do_tipo(data, req.tipo))  # exclui dedup, o ja gravado e o envio sem resposta
     if not rows:
-        raise HTTPException(400, f"sem linhas de '{req.tipo}' nesta sessao (gere o xlsx antes)")
+        presos = lotes.incertos(req.tipo, _rows_do_tipo(data, req.tipo))
+        if presos:
+            raise HTTPException(409, f"ha {sum(g['n'] for g in presos)} registro(s) de '{req.tipo}' num envio sem "
+                                     "resposta do NEXTT: confira no destino e resolva antes de validar")
+        raise HTTPException(400, f"sem linhas de '{req.tipo}' a gravar nesta sessao (gere o xlsx antes)")
     dest_key = _checar_destino(_destino_da_sessao(data))
     dest = NexttClient(dest_key, timeout=240)
     if not dest.valida_login():
         raise HTTPException(401, "token do destino invalido/expirado")
     n = max(10, min(req.tamanho_lote or 100, 200))
-    lotes, porcol, total_erros = [], {}, 0
+    feitas, porcol, total_erros = [], {}, 0
     for i in range(0, len(rows), n):
         lote = rows[i:i + n]
         path, _ = _gerar_xlsx_lote(req.tipo, lote, f"{sid}_vl_{req.tipo}_{i // n}.xlsx")
@@ -1048,7 +1140,7 @@ def validar_lotes(sid: str, req: LotesReq):
                 novos = avisos_para_novos_termos(res.get("avisos", []))
         except NexttError as e:
             rec["erro_http"] = str(e)
-            lotes.append(rec)
+            feitas.append(rec)
             continue
         nerr, det = _erros_de(req.tipo, res)
         total_erros += nerr if isinstance(nerr, int) else 0
@@ -1056,52 +1148,100 @@ def validar_lotes(sid: str, req: LotesReq):
             porcol.setdefault(a["coluna"], set()).update(a["termos"])
         rec.update({"passou": _validacao_passou(req.tipo, res), "erros": nerr,
                     "detalhesErros": (det or [])[:30]})
-        lotes.append(rec)
+        feitas.append(rec)
     novos_por_coluna = {k: sorted(v) for k, v in porcol.items()}
     with _LOCK:
         data = _load(sid)
         data.setdefault("validacao_lotes", {})[req.tipo] = {
-            "tamanho_lote": n, "lotes": lotes, "novos_por_coluna": novos_por_coluna,
+            "tamanho_lote": n, "lotes": feitas, "novos_por_coluna": novos_por_coluna,
             "total_erros": total_erros}
         _save(sid, data)
-    return {"ok": True, "tipo": req.tipo, "n_lotes": len(lotes), "tamanho_lote": n,
+    return {"ok": True, "tipo": req.tipo, "n_lotes": len(feitas), "tamanho_lote": n,
             "total_registros": len(rows), "total_erros": total_erros,
-            "novos_por_coluna": novos_por_coluna, "lotes": lotes}
+            "novos_por_coluna": novos_por_coluna, "lotes": feitas}
+
+
+def _origens_das_linhas(data: dict, tipo: str, linhas: list) -> list:
+    """Os ids, na origem, dos processos destas linhas ([] para clientes e partes)."""
+    if tipo != "processos":
+        return []
+    pl = transpostos.proc_origem_por_linha(data)
+    return [pl[str(r.get("Id"))] for r in linhas if pl.get(str(r.get("Id"))) is not None]
+
+
+def _trava_de_outra(data: dict, dest_key: str, pids: list, sid: str) -> str:
+    """'' se estes processos da origem podem sair por esta sessao; senao, o motivo. Chamar com o _LOCK."""
+    origem = data.get("origem") or ""
+    e = transpostos.envio_de_outra(origem, dest_key, pids, sid)
+    if e:
+        return _msg_outra_sessao(e)
+    e = transpostos.gravado_por_outra(origem, dest_key, pids, sid, data.get("conferido_cnj_em") or 0)
+    if e:
+        return ("um destes processos foi gravado neste destino por outra sessão (%s, em %s) depois da última conferência "
+                "desta: refaça a conferência no Transpor para ele ser pulado" % (e.get("sid"), e.get("quando")))
+    return ""
+
+
+def _msg_outra_sessao(e: dict) -> str:
+    return ("um destes processos foi enviado ao NEXTT por outra sessão (%s, em %s) e a resposta não chegou: "
+            "confira lá e resolva o envio naquela sessão antes de gravar" % (e.get("sid"), e.get("quando")))
+
+
+def _resumo_lotes(data: dict, tipo: str, novos_pendentes: int) -> dict:
+    estado = (data.get("import_lotes", {}).get(tipo) or {})
+    feitos = estado.get("committed", [])
+    presos = lotes.incertos(tipo, _rows_do_tipo(data, tipo))
+    return {"ok": True, "tipo": tipo, "total_lotes": len(feitos) + novos_pendentes + len(presos),
+            "lotes_committados": len(feitos), "pendentes": novos_pendentes + len(presos),
+            "resultados": estado.get("resultados", []), "incertos": presos}
 
 
 @app.post("/api/sessao/{sid}/importar-lotes")
 def importar_lotes(sid: str, req: LotesReq):
     """COMMIT em LOTES no destino (Dados*Excel). GATE: confirmar=true. ESCRITA EM PRODUCAO.
 
-    Cada lote: valida -> (se passou) commita. IDEMPOTENTE: lotes ja committados sao
-    pulados (estado em session['import_lotes']). INCREMENTAL: salva apos cada lote
-    (se cair no meio, re-rodar retoma). max_lotes limita quantos lotes pendentes
-    commitar nesta chamada (ex.: 1 p/ testar antes de soltar o resto)."""
+    Cada lote: valida -> marca as linhas como 'enviando' -> commita -> marca como gravadas. IDEMPOTENTE: linha
+    gravada nao volta (a marca e' da linha, ver lotes.py) e, se a resposta se perde, o lote fica INCERTO e nada
+    deste tipo e' enviado ate' a pessoa conferir no NEXTT e resolver (/importar-lotes/resolver). max_lotes limita
+    quantos lotes enviar nesta chamada (ex.: 1 p/ testar antes de soltar o resto)."""
     if not req.confirmar:
         raise HTTPException(400, "a gravação em lotes precisa de confirmação")
     data = _load(sid)
     dest_key = _checar_destino(_destino_da_sessao(data))
-    rows = [r for r in _rows_do_tipo(data, req.tipo) if not r.get("_ja_existe")]  # exclui dedup
-    if not rows:
-        raise HTTPException(400, f"sem linhas de '{req.tipo}' nesta sessao")
+    n = max(10, min(req.tamanho_lote or 100, 200))
+    with _LOCK:
+        data = _load(sid)
+        todas = _rows_do_tipo(data, req.tipo)
+        if not [r for r in todas if not r.get("_ja_existe")]:
+            raise HTTPException(400, f"sem linhas de '{req.tipo}' nesta sessao")
+        if lotes.em_andamento(todas):
+            raise HTTPException(409, "ja ha uma gravacao de " + req.tipo + " em andamento nesta sessao: espere ela terminar")
+        fila = lotes.pendentes(todas)
+        if lotes.incertos(req.tipo, todas):
+            return _resumo_lotes(data, req.tipo, (len(fila) + n - 1) // n)
+        lotes.numerar(fila)
+        fatias = [[dict(r) for r in fila[i:i + n]] for i in range(0, len(fila), n)]
+        estado = data.setdefault("import_lotes", {}).setdefault(req.tipo, {})
+        feitos = sorted(estado.get("committed", []))
+        estado.update(tamanho_lote=n, por_linha=True, committed=feitos,
+                      resultados=[r for r in estado.get("resultados", []) if r.get("lote") in feitos])
+        _save(sid, data)
+    if not fatias:
+        return _resumo_lotes(data, req.tipo, 0)
     dest = NexttClient(dest_key, timeout=240)
     if not dest.valida_login():
         raise HTTPException(401, f"login no destino '{dest_key}' recusado/expirado")
-    n = max(10, min(req.tamanho_lote or 100, 200))
-    total_lotes = (len(rows) + n - 1) // n
-    estado = (data.get("import_lotes", {}).get(req.tipo) or {})
-    feitos = set(estado.get("committed", []))
-    por_lote = {r["lote"]: r for r in estado.get("resultados", [])}
-    processados = 0
-    for li in range(total_lotes):
-        if li in feitos:
-            continue  # idempotente
-        if req.max_lotes is not None and processados >= req.max_lotes:
+    base = (max(feitos) + 1) if feitos else 0
+    ja = sum(1 for r in todas if r.get("_gravado"))
+    restam = len(fatias)
+    for k, lote in enumerate(fatias):
+        if req.max_lotes is not None and k >= req.max_lotes:
             break
-        processados += 1
-        lote = rows[li * n:(li + 1) * n]
+        li = base + k
         path, _ = _gerar_xlsx_lote(req.tipo, lote, f"{sid}_il_{req.tipo}_{li}.xlsx")
-        rec = {"lote": li, "de": li * n, "ate": li * n + len(lote), "n": len(lote)}
+        rec = {"lote": li, "de": ja + k * n, "ate": ja + k * n + len(lote), "n": len(lote)}
+        desfecho, erro_de_permissao = "nao_gravado", None
+        marcou, outra, pids = False, None, []
         try:
             id_anexo = dest.upload_anexo(str(path))
             val = (dest.validar_cliente_excel(id_anexo) if req.tipo in ("clientes", "partes_adversas")
@@ -1111,34 +1251,307 @@ def importar_lotes(sid: str, req: LotesReq):
                 rec.update({"commitou": False, "motivo": "validacao reprovou (corrija e re-rode)",
                             "erros": nerr, "detalhesErros": (det or [])[:30]})
             else:
-                commit = (dest.commit_cliente_excel(id_anexo, req.tipo) if req.tipo in ("clientes", "partes_adversas")
-                          else dest.commit_processo_excel(id_anexo))
-                ok = commit.get("success") is True
-                rec.update({"commitou": ok, "id_anexo": id_anexo, "resultado": commit})
-                if ok:
-                    feitos.add(li)
-                    if req.tipo == "processos":
-                        pl = transpostos.proc_origem_por_linha(data)
-                        transpostos.registrar(data.get("origem") or "", dest_key,
-                                              [pl.get(str(r.get("Id"))) for r in lote if pl.get(str(r.get("Id"))) is not None], sid)
-        except NexttError as e:
+                with _LOCK:                       # antes de enviar: se o servidor cair agora, o lote fica incerto
+                    d = _load(sid)
+                    pids = _origens_das_linhas(d, req.tipo, lote)
+                    outra = _trava_de_outra(d, dest_key, pids, sid)
+                    marcou = not outra and lotes.marcar_envio(_rows_do_tipo(d, req.tipo), [r["_lid"] for r in lote], li)
+                    if marcou:
+                        _save(sid, d)
+                        transpostos.abrir_envio(d.get("origem") or "", dest_key, pids, sid)
+                if outra:
+                    rec.update({"commitou": False, "motivo": outra})
+                elif not marcou:
+                    rec.update({"commitou": False, "motivo": "as linhas deste lote mudaram durante a gravacao (nada foi enviado): re-rode"})
+                else:
+                    try:
+                        commit = (dest.commit_cliente_excel(id_anexo, req.tipo) if req.tipo in ("clientes", "partes_adversas")
+                                  else dest.commit_processo_excel(id_anexo))
+                    except Exception as e:  # noqa: BLE001 - qualquer saida daqui precisa de um desfecho gravado
+                        desfecho = "nao_gravado" if lotes.certamente_nao_gravou(e) else "incerto"
+                        if isinstance(e, celula.SemPermissao):
+                            erro_de_permissao = e
+                        rec.update({"commitou": False, "erro_http": str(e)})
+                        if desfecho == "incerto":
+                            rec.update({"incerto": True, "motivo": "o NEXTT recebeu o lote e nao respondeu: pode ter gravado. "
+                                                                  "Confira no destino antes de continuar"})
+                        else:
+                            ex = exigencias.explicar(str(e))              # portugues claro + qual coluna
+                            rec["explicacao"], rec["coluna"] = ex["explicacao"], ex["coluna"]
+                            if req.tipo == "processos":
+                                exigencias.aprender(str(e))               # exigencia nova entra no catalogo
+                    else:
+                        ok = commit.get("success") is True
+                        desfecho = "gravado" if ok else "nao_gravado"
+                        rec.update({"commitou": ok, "id_anexo": id_anexo, "resultado": commit})
+        except (NexttError, requests.exceptions.RequestException) as e:   # upload ou validacao: nada foi enviado para gravar
             rec.update({"commitou": False, "erro_http": str(e)})
-            ex = exigencias.explicar(str(e))              # portugues claro + qual coluna
+            ex = exigencias.explicar(str(e))
             rec["explicacao"], rec["coluna"] = ex["explicacao"], ex["coluna"]
             if req.tipo == "processos":
-                exigencias.aprender(str(e))               # exigencia nova entra no catalogo
-        por_lote[li] = rec
+                exigencias.aprender(str(e))
         with _LOCK:  # salva incremental (resiliencia)
             d = _load(sid)
-            d.setdefault("import_lotes", {})[req.tipo] = {
-                "tamanho_lote": n, "total_lotes": total_lotes,
-                "committed": sorted(feitos),
-                "resultados": [por_lote[k] for k in sorted(por_lote)]}
+            if marcou:
+                lotes.fechar_envio(_rows_do_tipo(d, req.tipo), li, desfecho)
+            estado = d.setdefault("import_lotes", {}).setdefault(req.tipo, {})
+            comm = set(estado.get("committed", []))
+            if desfecho == "gravado":
+                comm.add(li)
+            estado.update(tamanho_lote=n, por_linha=True, committed=sorted(comm),
+                          resultados=[r for r in estado.get("resultados", []) if r.get("lote") != li] + [rec])
             _save(sid, d)
+            data = d
+        if desfecho == "gravado":
+            restam -= 1
+            if req.tipo == "processos":
+                pl = transpostos.proc_origem_por_linha(data)
+                transpostos.registrar(data.get("origem") or "", dest_key,
+                                      [pl.get(str(r.get("Id"))) for r in lote if pl.get(str(r.get("Id"))) is not None], sid)
+        if marcou and desfecho != "incerto":
+            with _LOCK:
+                transpostos.fechar_envio(data.get("origem") or "", dest_key, pids, sid)
+        if erro_de_permissao is not None:
+            raise erro_de_permissao
+        if desfecho == "incerto":
+            restam -= 1                  # este lote conta em `incertos`, nao em pendentes novos
+            break                        # nada mais sai enquanto nao se souber o que houve com este
         time.sleep(0.4)  # cortesia (rate-limit/Cloudflare)
-    return {"ok": True, "tipo": req.tipo, "total_lotes": total_lotes,
-            "lotes_committados": len(feitos), "pendentes": total_lotes - len(feitos),
-            "resultados": [por_lote[k] for k in sorted(por_lote)]}
+    return _resumo_lotes(data, req.tipo, restam)
+
+
+@app.post("/api/sessao/{sid}/importar-lotes/resolver")
+def resolver_lote(sid: str, req: ResolverLoteReq):
+    """A pessoa conferiu no NEXTT um lote que ficou sem resposta e diz o que viu. Nao fala com o NEXTT."""
+    if not req.confirmar:
+        raise HTTPException(400, "resolver um lote precisa de confirmação")
+    celula.exigir_gravacao("decidir o destino de um lote sem resposta")
+    with _LOCK:
+        data = _load(sid)
+        linhas = _rows_do_tipo(data, req.tipo)
+        do_lote = [r for r in linhas if (r.get("_envio") or {}).get("lote") == req.lote]
+        if not do_lote:
+            raise HTTPException(404, "esse lote nao esta esperando decisao")
+        if {str(r["_envio"].get("id") or "") for r in do_lote} != {req.envio or ""}:
+            raise HTTPException(409, "o envio que você estava vendo já foi resolvido, e o que está esperando agora é outro: "
+                                     "recarregue a página antes de decidir")
+        if lotes.em_andamento(do_lote):
+            raise HTTPException(409, "esse lote ainda pode estar em andamento no NEXTT: espere 10 minutos e confira la antes de decidir")
+        if not req.entrou and req.lote == -1:
+            raise HTTPException(409, "estes registros vêm de uma gravação pela metade feita numa versão antiga: parte pode estar no NEXTT "
+                                     "e parte não, e liberar todos duplicaria os que estão. Faça uma busca nova: a conferência "
+                                     "de duplicidades separa os que faltam.")
+        falta = lotes.espera(do_lote)
+        if not req.entrou and falta:
+            raise HTTPException(409, "o NEXTT pode ainda estar gravando esse envio, mesmo sem ter respondido. Espere %d min, "
+                                     "procure de novo lá e só então diga que não está." % (falta // 60 + 1))
+        afetadas = lotes.fechar_envio(linhas, req.lote, "gravado" if req.entrou else "nao_gravado")
+        estado = data.setdefault("import_lotes", {}).setdefault(req.tipo, {})
+        estado["por_linha"] = True
+        comm = set(estado.get("committed", []))
+        if req.entrou and req.lote < LOTE_DIRETO:
+            comm.add(req.lote)
+        estado["committed"] = sorted(comm)
+        res = [r for r in estado.get("resultados", []) if r.get("lote") != req.lote]
+        if req.entrou:
+            res.append({"lote": req.lote, "n": len(afetadas), "commitou": True, "conferido_por_pessoa": True})
+        estado["resultados"] = res
+        _save(sid, data)
+        pids = _origens_das_linhas(data, req.tipo, afetadas)
+        if pids:
+            origem, dk = data.get("origem") or "", _destino_da_sessao(data)
+            if req.entrou:
+                transpostos.registrar(origem, dk, pids, sid)
+            transpostos.fechar_envio(origem, dk, pids, sid)
+    return _resumo_lotes(data, req.tipo, (len(lotes.pendentes(linhas)) + 99) // 100)
+
+
+# ---- Gravar direto: um processo por vez, sem planilha (ver direto.py) ---------
+LOTE_DIRETO = 10000        # envios diretos usam numero de lote daqui para cima: nao se confundem com os da planilha
+
+
+class DiretoReq(BaseModel):
+    i: int
+    id_linha: str
+    prazo: str = ""              # prazo da etapa, dd/mm/aaaa ou aaaa-mm-dd (so' para criar)
+    assinatura: str = ""         # do plano que a pessoa viu
+    campos: list[str] = []       # ao completar um processo que ja existe: os campos que ela marcou
+    confirmar: bool = False
+
+
+def _direto_linha(data: dict, req: DiretoReq) -> dict:
+    linhas = data.get("processos") or []
+    if not 0 <= req.i < len(linhas) or str(linhas[req.i].get("Id")) != str(req.id_linha):
+        raise HTTPException(409, "a lista de processos desta sessão mudou desde que você abriu a tela: recarregue a página")
+    return linhas[req.i]
+
+
+def _direto_plano(sid: str, data: dict, req: DiretoReq, dest) -> dict:
+    row = _direto_linha(data, req)
+    if row.get("_ja_existe") or row.get("_gravado") or row.get("_envio"):
+        linha = {k: v for k, v in row.items() if not str(k).startswith("_")}
+    else:
+        linha = tela.vai(data, req.i)          # com as regras automaticas, igual ao que o Transpor levaria
+    po = transpostos.proc_origem_por_linha(data).get(str(row.get("Id")))
+    origem, registro, outra = data.get("origem") or "", None, None
+    if po is not None and transpostos.estavel(origem):
+        registro = transpostos.ja_gravados(origem, dest.tenant).get(str(po))
+        outra = transpostos.envio_de_outra(origem, dest.tenant, [po], sid)
+    try:
+        return direto.planejar(data, linha, row, dest, prazo=req.prazo, registro=registro, envio_aberto=outra)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"não consegui montar o plano: {str(e)[:300]}")
+
+
+def _direto_fichas(data: dict, row: dict, dest_key: str, id_destino) -> dict:
+    """As fichas personalizadas do processo, da origem para o processo recem-gravado. Idempotente (ver fichas_destino)."""
+    origem = data.get("origem") or ""
+    po = transpostos.proc_origem_por_linha(data).get(str(row.get("Id")))
+    if po is None or origem not in config.TENANTS or origem == dest_key:
+        return {"estado": "sem_origem", "gravadas": 0, "avisos": []}
+    try:
+        org, dst = NexttClient(origem), NexttClient(dest_key, timeout=120)
+        if not org.valida_login() or not dst.valida_login():
+            return {"estado": "erro", "gravadas": 0, "avisos": ["o login na origem ou no destino foi recusado"]}
+        plano = fichas_destino.planejar(org, dst, {int(po): int(id_destino)})
+        g = fichas_destino.gravar(dst, plano)
+    except Exception as e:  # noqa: BLE001 - o processo ja foi gravado: ficha que falha vira aviso (P3)
+        return {"estado": "erro", "gravadas": 0, "avisos": [str(e)[:300]]}
+    avisos = [f"{x['formulario']}: {x['erro']}" for x in g["falhas"]]
+    for it in plano["itens"]:
+        if it["acao"] == "sem_formulario_no_destino":
+            avisos.append(f"{it['formulario']}: o destino não tem essa ficha")
+        elif it["acao"] == "gravar" and it.get("perdidos"):
+            avisos.append(f"{it['formulario']}: o destino não tem os campos " + ", ".join(str(x) for x in it["perdidos"]))
+    ja = sum(1 for it in plano["itens"] if it["acao"] == "ja_existe")
+    return {"estado": "erro" if g["falhas"] else "ok", "gravadas": len(g["gravadas"]), "ja_existiam": ja, "avisos": avisos}
+
+
+@app.get("/api/sessao/{sid}/direto")
+def direto_lista(sid: str):
+    """Os processos da sessao e em que pe' esta cada um, para a tela do Gravar direto. So le a sessao local."""
+    data = _load(sid)
+    dest_key = _destino_da_sessao(data)
+    out = []
+    for i, r in enumerate(data.get("processos") or []):
+        if r.get("_envio"):
+            estado, did = "incerto", None
+        elif r.get("_gravado"):
+            estado, did = "gravado", r["_gravado"].get("id")
+        elif r.get("_ja_existe"):
+            estado, did = "existe", r.get("_destino_id")
+        else:
+            estado, did = "criar", None
+        out.append({"i": i, "id_linha": str(r.get("Id")), "cnj": r.get("Numero_Processo_CNJ") or "",
+                    "cliente": r.get("Cliente_01") or "", "parte": r.get("Parte_Adversa_01") or "",
+                    "estado": estado, "id_destino": did})
+    return {"destino": dest_key, "liberado": f"nextt:{dest_key}" in direto.pontas.PONTAS_QUE_ACEITAM_ESCRITA,
+            "processos": out}
+
+
+@app.post("/api/sessao/{sid}/direto/plano")
+def direto_plano(sid: str, req: DiretoReq):
+    """O que o Gravar direto faria com um processo. So le (sessao e destino)."""
+    data = _load(sid)
+    dest = direto.Destino(_checar_destino(_destino_da_sessao(data), escrita=False))
+    plano = _direto_plano(sid, data, req, dest)
+    return {k: v for k, v in plano.items() if not k.startswith("_")}
+
+
+@app.post("/api/sessao/{sid}/direto/gravar")
+def direto_gravar(sid: str, req: DiretoReq):
+    """Cria ou completa UM processo no destino. GATE: confirmar=true + a assinatura do plano que a pessoa viu. ESCRITA."""
+    if not req.confirmar:
+        raise HTTPException(400, "gravar precisa de confirmação")
+    celula.exigir_gravacao("gravar processo no NEXTT")
+    data = _load(sid)
+    dest_key = _checar_destino(_destino_da_sessao(data))
+    dest = direto.Destino(dest_key)
+    if not dest.liberado():
+        raise HTTPException(403, "o Gravar direto está liberado só no ambiente de apresentação por enquanto")
+    plano = _direto_plano(sid, data, req, dest)
+    if plano["bloqueios"]:
+        raise HTTPException(409, plano["bloqueios"][0])
+    if plano["assinatura"] != req.assinatura:
+        raise HTTPException(409, "o que seria gravado mudou desde que você viu o plano: confira de novo")
+    if plano["acao"] == "completar":
+        oferecidos = {c["chave"] for c in plano["campos"]}
+        if not req.campos or not set(req.campos) <= oferecidos:
+            raise HTTPException(400, "marque ao menos um dos campos oferecidos")
+    try:
+        esc = dest.escritor()                  # login antes de marcar qualquer coisa como enviada
+    except celula.SemPermissao:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"não consegui entrar no NEXTT de destino para gravar: {str(e)[:300]}")
+
+    if plano["acao"] == "completar":
+        r = direto.completar(dest, esc, plano, req.campos)
+        enviado = {c["chave"]: c["valor"] for c in plano["campos"] if c["chave"] in set(req.campos)}
+        mostra = {c["chave"]: c["vai"] for c in plano["campos"]}
+    else:
+        with _LOCK:
+            d = _load(sid)
+            row = _direto_linha(d, req)
+            linhas = d["processos"]
+            if lotes.em_andamento(linhas):
+                raise HTTPException(409, "já há uma gravação de processos em andamento nesta sessão: espere ela terminar")
+            origem, pids = d.get("origem") or "", _origens_das_linhas(d, "processos", [row])
+            outra = transpostos.envio_de_outra(origem, dest_key, pids, sid)
+            if outra:
+                raise HTTPException(409, _msg_outra_sessao(outra))
+            usados = [(x.get("_gravado") or x.get("_envio") or {}).get("lote") or 0 for x in linhas]
+            lote = max([LOTE_DIRETO - 1] + usados) + 1
+            lotes.numerar([row])
+            if not lotes.marcar_envio(linhas, [row["_lid"]], lote):
+                raise HTTPException(409, "este processo já foi enviado ou gravado: recarregue a página")
+            _save(sid, d)                      # antes de enviar: se o servidor cair agora, o envio fica incerto
+            transpostos.abrir_envio(origem, dest_key, pids, sid)
+        r = direto.criar(dest, esc, plano, req.id_linha)
+        with _LOCK:
+            d = _load(sid)
+            for x in lotes.fechar_envio(d["processos"], lote, r["desfecho"]):
+                if r["desfecho"] == "gravado":
+                    x["_gravado"]["id"] = r["id"]
+            _save(sid, d)
+            if r["desfecho"] == "gravado" and pids and transpostos.estavel(origem):
+                transpostos.registrar(origem, dest_key, pids, sid, id_destino=r["id"])
+            if r["desfecho"] != "incerto":
+                transpostos.fechar_envio(origem, dest_key, pids, sid)
+        enviado = plano["_corpo"]
+        mostra = {c["chave"]: c["vai"] for c in plano["campos"]}
+
+    out = {"acao": plano["acao"], "destino": dest_key, "desfecho": r["desfecho"], "mensagem": r["mensagem"], "id": r["id"],
+           "conferencia": None, "erro_conferencia": "", "fichas": None}
+    # o PUT pode ser conferido mesmo sem resposta: o processo tem id conhecido
+    if r["id"] and (r["desfecho"] == "gravado" or (plano["acao"] == "completar" and r["desfecho"] == "incerto")):
+        try:
+            out["conferencia"] = direto.conferir(dest, r["id"], enviado, mostra, antes=r.get("antes"))
+        except Exception as e:  # noqa: BLE001
+            out["erro_conferencia"] = str(e)[:300]
+    if plano["acao"] == "criar" and r["desfecho"] == "gravado":
+        if r["id"]:
+            out["fichas"] = _direto_fichas(data, _direto_linha(data, req), dest_key, r["id"])
+        else:
+            out["erro_conferencia"] = "o NEXTT confirmou a criação mas não devolveu o número do processo: confira na tela dele"
+    return out
+
+
+@app.post("/api/sessao/{sid}/direto/fichas")
+def direto_fichas(sid: str, req: DiretoReq):
+    """Tenta de novo as fichas personalizadas de um processo que o Gravar direto criou. ESCRITA; idempotente."""
+    if not req.confirmar:
+        raise HTTPException(400, "gravar precisa de confirmação")
+    celula.exigir_gravacao("gravar ficha no NEXTT")
+    data = _load(sid)
+    row = _direto_linha(data, req)
+    did = (row.get("_gravado") or {}).get("id")
+    if not did:
+        raise HTTPException(409, "esta sessão não tem o número deste processo no destino")
+    dest_key = _checar_destino(_destino_da_sessao(data))
+    if f"nextt:{dest_key}" not in direto.pontas.PONTAS_QUE_ACEITAM_ESCRITA:
+        raise HTTPException(403, "o Gravar direto está liberado só no ambiente de apresentação por enquanto")
+    return _direto_fichas(data, row, dest_key, did)
 
 
 def _dedup_core(sid: str, alvos: list[str], com_candidatos: bool = False):
@@ -1324,11 +1737,10 @@ def previa_cnj(sid: str, req: PreviaReq):
     if req.marcar:
         with _LOCK:
             d = _load(sid)
-            if (d.get("import_lotes", {}).get("processos") or {}).get("committed"):
-                # os lotes sao fatias por POSICAO: tirar linhas agora deslocaria os que ja foram gravados
-                raise HTTPException(409, "ja ha lotes de processos gravados nesta sessao: "
-                                         "marcar duplicados agora deslocaria os lotes")
-            res["marcados"] = previa.marcar_existentes(d, res["cnjs"])
+            # o que ja saiu (gravado ou sem resposta) nao se remarca: o destino o acharia e a linha viraria "ja existia"
+            saiu = {str(r.get("Id")) for r in d.get("processos") or [] if r.get("_gravado") or r.get("_envio")}
+            res["marcados"] = previa.marcar_existentes(d, {k: v for k, v in res["cnjs"].items() if k not in saiu})
+            d["conferido_cnj_em"] = time.time()
             for k in ("validacao", "xlsx", "validacao_lotes"):
                 d.get(k, {}).pop("processos", None)   # o conjunto de linhas mudou
             _save(sid, d)
@@ -1425,9 +1837,29 @@ def sessao_regras_aplicar(sid: str, req: RegrasReq):
     """Aplica as regras ligadas na sessao LOCAL (nada vai ao destino). Idempotente."""
     with _LOCK:
         data = _load(sid)
-        if (data.get("import_lotes", {}).get("processos") or {}).get("committed"):
-            raise HTTPException(409, "ja ha lotes de processos gravados nesta sessao: mudar as linhas agora nao muda o que foi gravado")
+        # o que ja saiu (gravado ou sem resposta) fica exatamente como foi; as regras valem para o que ainda vai
+        saiu = {i: dict(x) for i, x in enumerate(data.get("processos") or []) if x.get("_gravado") or x.get("_envio")}
+        ids_saiu = {str(x.get("Id")) for x in saiu.values()}
+        cartoes = {j: dict(c["processo"]) for j, c in enumerate(data.get("consolidado") or [])
+                   if isinstance(c.get("processo"), dict) and str(c["processo"].get("Id")) in ids_saiu}
+        pessoas_que_sairam = {t_: {i: dict(x) for i, x in enumerate(data.get(t_) or []) if x.get("_gravado") or x.get("_envio")}
+                              for t_ in ("clientes", "partes_adversas")}
+        # o processo tem de citar o cliente e a parte com o nome com que eles sairam para o NEXTT
+        nomes_fixos = {str(x.get("nome_completo_razao_social") or "").strip().upper()
+                       for g in pessoas_que_sairam.values() for x in g.values()} - {""}
+        cols = ("Cliente_01", "Cliente_02", "Parte_Adversa_01", "Parte_Adversa_02")
+        linhas_fixas = [(x, {c_: x[c_] for c_ in cols if str(x.get(c_) or "").strip().upper() in nomes_fixos})
+                        for x in (data.get("processos") or []) + [c_["processo"] for c_ in (data.get("consolidado") or []) if isinstance(c_.get("processo"), dict)]]
         r = sugestoes.aplicar(data, req.desativar, req.aceitar)
+        for x, nomes in linhas_fixas:
+            x.update(nomes)
+        for t_, g in pessoas_que_sairam.items():
+            for i, x in g.items():
+                data[t_][i] = x
+        for i, x in saiu.items():
+            data["processos"][i] = x
+        for j, x in cartoes.items():
+            data["consolidado"][j]["processo"] = x
         if r["n_alteracoes"]:
             data["xlsx"] = {}                      # as linhas mudaram: planilhas e validacao ficam velhas
             data["validacao"], data["validacao_lotes"] = {}, {}
