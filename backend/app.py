@@ -248,7 +248,9 @@ def _norm_nome(s) -> str:
 def _indice_pessoas(dest, id_tipo_pessoa: int):
     """Indice {doc: row} + {nome_norm: row} das pessoas de um tipo no DESTINO."""
     idx_doc, idx_nome, n = {}, {}, 0
-    for row in dest.iter_pessoas(id_tipo_pessoa):
+    # paginas de 2000: com as de 200 a varredura do rrodrigues (11 mil pessoas) levava 102 s e o
+    # Cloudflare da celula corta a resposta em 100 s. Medido em 15/12/2026: 44 s, os mesmos ids.
+    for row in dest.iter_pessoas(id_tipo_pessoa, page=2000):
         n += 1
         d = _norm_doc(row.get("documento") or row.get("cpf") or row.get("cnpj"))
         nm = _norm_nome(row.get("razaoSocial"))

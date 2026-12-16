@@ -49,6 +49,20 @@ r2 = app._dedup_um(s, idx_doc, idx_nome, 1, cfg)
 confere("idempotente: rodar de novo nao muda nada", r2["canonizadas_nos_processos"] == 0
         and s["processos"][0]["Cliente_01"] == "(APRESENTAÇÃO) MARIA FICTICIA DE OLIVERA DOS SANTOS")
 
+# a leitura do destino vai em paginas grandes: com as de 200 ela passava dos 100 s do Cloudflare
+pedidos = []
+
+
+class _Destino:
+    def iter_pessoas(self, tipo, **kw):
+        pedidos.append(kw)
+        yield {"id": 5487, "razaoSocial": "FULANO", "documento": "529.982.247-25"}
+
+
+di, ni, n = app._indice_pessoas(_Destino(), 1)
+confere("varre o destino em paginas de 2000 ou mais", pedidos and (pedidos[0].get("page") or 0) >= 2000, pedidos)
+confere("sem limite de linhas: o indice e' do destino inteiro", not pedidos[0].get("limite") and n == 1)
+
 print()
 if FALHAS:
     print("FALHOU: %d -> %s" % (len(FALHAS), "; ".join(FALHAS)))

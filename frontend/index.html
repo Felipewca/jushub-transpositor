@@ -2262,6 +2262,18 @@ function busy(btn, on){
   }
 }
 
+// Resposta em HTML nao veio do Transpositor: e' a pagina de erro de quem fica na frente dele (na celula do hub, o
+// Cloudflare, que corta o pedido aos 100 s). Nunca mostrar o HTML: dizer o que houve e se pode repetir.
+function erroDoIntermediario(status, path){
+  const oque = (status === 504 || status === 524)
+    ? `O servidor demorou demais e a conexão foi cortada antes da resposta (erro ${status}).`
+    : `O servidor não respondeu a este pedido (erro ${status}).`;
+  if(/\/(importar(-lotes)?|criar-pastas|fichas\/transpor|promover)(\?|$)/.test(path))
+    return oque + " Atenção: a gravação pode ter continuado no servidor. Confira no NEXTT antes de tentar de novo, para não duplicar.";
+  if(/\/validar(-lotes)?(\?|$)/.test(path)) return oque + " A validação não grava nada: pode tentar de novo.";
+  return oque + " Espere um minuto e tente de novo.";
+}
+
 async function api(method, path, body){
   const opt = { method, headers:{} };
   if(body !== undefined){ opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
@@ -2282,6 +2294,8 @@ async function api(method, path, body){
     let detail = `HTTP ${resp.status}`;
     if(payload && typeof payload === "object" && payload.detail !== undefined){
       detail = typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail);
+    } else if(typeof payload === "string" && /^\s*<(!doctype|!--|html)/i.test(payload)){
+      detail = erroDoIntermediario(resp.status, path);
     } else if(typeof payload === "string" && payload.trim()){
       detail = payload.slice(0,300);
     }
@@ -3838,13 +3852,28 @@ async function validarLotes(tipo){
   try{
     const r = await api("POST",`/api/sessao/${state.sid}/validar-lotes`, { tipo, tamanho_lote:100 });
     const novos = Object.entries(r.novos_por_coluna||{}).map(([coluna,termos])=>({coluna,termos}));
-    const res = { totalRegistros: r.total_registros, registrosComErro: r.total_erros };
+    // o motivo de cada erro vem por lote; sem levar para o relatório, ele dizia "sem erros" com 1 erro contado
+    const erros = []; let mudos = 0;
+    for(const l of (r.lotes||[])){
+      if(l.erro_http){ mudos++; erros.push(`lote ${l.lote+1}: o destino não respondeu — ${l.erro_http}`); }
+      for(const d of (l.detalhesErros||[])){
+        erros.push(typeof d === "string" ? d : { linha:d.linha, coluna:d.coluna||d.campo, mensagem:d.mensagem ?? d.erro ?? JSON.stringify(d) });
+      }
+    }
+    if(r.total_erros && !erros.length) erros.push(`${r.total_erros} linha(s) reprovadas; o destino não disse o motivo.`);
+    const res = { totalRegistros: r.total_registros, registrosComErro: r.total_erros, erros };
+    if(!mudos) res.registrosValidos = r.total_registros - r.total_erros;
     renderRelatorio(tipo, res, novos);  // reusa o relatório (com os FLAGS de decisão)
-    const resumo = `<div class="lotes-resumo">${r.n_lotes} lote(s) de ${r.tamanho_lote} · ${esc(r.total_registros)} registros · <b class="${r.total_erros?'bad':'good'}">${esc(r.total_erros)} erro(s)</b></div>`;
-    if(rep) rep.innerHTML = resumo + rep.innerHTML;
-    state.validado[tipo] = true;            // libera o botão de commit (o gate é o modal)
-    setImportEnabled(tipo, true);
-    toast("Validação em lotes", `${TIPO_LABEL[tipo]||tipo}: ${r.n_lotes} lote(s), ${r.total_erros} erro(s)`, r.total_erros?"warn":"ok");
+    const resumo = `<div class="lotes-resumo">${r.n_lotes} lote(s) de ${r.tamanho_lote} · ${esc(r.total_registros)} registros · <b class="${(r.total_erros||mudos)?'bad':'good'}">${esc(r.total_erros)} erro(s)${mudos ? ` · ${mudos} lote(s) sem resposta` : ""}</b></div>`;
+    if(rep){
+      rep.innerHTML = resumo + rep.innerHTML;
+      if(tipo !== "processos" && erros.some(e => /já cadastrad/i.test(e.mensagem || e)))
+        rep.innerHTML += `<div class="hint">Quem já está cadastrado no destino não precisa ser gravado de novo. Clique em <b>Análise de duplicidades</b> (etapa 2) e o processo é ligado ao cadastro que já existe.</div>`;
+    }
+    const algumRespondeu = mudos < (r.lotes||[]).length;
+    state.validado[tipo] = algumRespondeu;   // libera o botão de commit (o gate é o modal); sem resposta nenhuma, não
+    setImportEnabled(tipo, algumRespondeu);
+    toast("Validação em lotes", `${TIPO_LABEL[tipo]||tipo}: ${r.n_lotes} lote(s), ${r.total_erros} erro(s)` + (mudos ? `, ${mudos} sem resposta` : ""), (r.total_erros||mudos)?"warn":"ok");
   }catch(e){
     if(rep) rep.innerHTML = `<div class="errlist"><div class="e">${esc(e.message)}</div></div>`;
     state.validado[tipo]=false; setImportEnabled(tipo,false);
