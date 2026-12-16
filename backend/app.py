@@ -37,6 +37,7 @@ import criacao_pasta
 import decisoes
 import descoberta
 import direto
+import direto_pessoas
 import equivalencia
 import exigencias
 import transpostos
@@ -870,6 +871,22 @@ def sessao_tela_origem_ler(sid: str, i: int = 0, de_novo: bool = False):
     return tela_origem.ler(data, i, SESS_DIR, sid, _ler_processo_na_origem, _vocab(data.get("destino")), de_novo)
 
 
+def _pode_ser_a_mesma_pessoa(linha: dict, *clientes: dict) -> bool:
+    """A linha pode ser uma destas pessoas? Mesmo CPF/CNPJ, ou um nome contido no outro ("MARIA SILVA" e "MARIA DA SILVA")."""
+    def palavras(c):
+        s = unicodedata.normalize("NFKD", str(c.get("nome_completo_razao_social") or "")).encode("ascii", "ignore").decode()
+        return set(re.findall(r"\w+", s.upper())) - {"DA", "DE", "DO", "DAS", "DOS", "E"}
+    doc, nome = re.sub(r"\D", "", str(linha.get("cpf_cnpj") or "")), palavras(linha)
+    for c in clientes:
+        outro = re.sub(r"\D", "", str(c.get("cpf_cnpj") or ""))
+        if doc and outro == doc:
+            return True
+        p = palavras(c)
+        if nome and p and (nome <= p or p <= nome):
+            return True
+    return False
+
+
 def _chave_cliente(c: dict) -> str:
     """Chave de casamento p/ dedup do array plano de clientes: cpf_cnpj (so digitos)
     se houver; senao o nome/razao normalizado."""
@@ -939,6 +956,15 @@ def editar_consolidado(sid: str, req: EditarConsReq):
                 elif k in {_chave_cliente(x) for x in antes}:
                     continue    # ja estava no cartao, sem mudanca: se a linha dele tem outro nome hoje (regra), nao recria
                 else:
+                    if era is not None and len(req.clientes) == len(antes) and k_era not in idx and k_era not in chaves_novas:
+                        # o cartao ainda mostra o nome velho de alguem ja enviado e renomeado na lista: acrescentar recriaria a pessoa
+                        nos_cartoes = chaves_novas | {_chave_cliente(x) for cc in cons if cc is not alvo for x in (cc.get("clientes") or [])}
+                        solta = next((r for r in plano if (r.get("_gravado") or r.get("_envio")) and _chave_cliente(r) not in nos_cartoes
+                                      and _pode_ser_a_mesma_pessoa(r, era, c)), None)
+                        if solta is not None:
+                            raise HTTPException(409, "“%s” já foi enviado ao NEXTT por esta sessão e não bate mais com o nome deste cartão. Para não cadastrar a mesma "
+                                                     "pessoa duas vezes, faça a correção na tela do NEXTT. Se é outra pessoa, adicione-a."
+                                                     % (solta.get("nome_completo_razao_social") or ""))
                     idx[k] = len(plano)
                     plano.append(c)
             tocados.add("clientes")
@@ -1446,7 +1472,7 @@ def direto_lista(sid: str):
                     "cliente": r.get("Cliente_01") or "", "parte": r.get("Parte_Adversa_01") or "",
                     "estado": estado, "id_destino": did})
     return {"destino": dest_key, "liberado": f"nextt:{dest_key}" in direto.pontas.PONTAS_QUE_ACEITAM_ESCRITA,
-            "processos": out}
+            "processos": out, "incertos": lotes.incertos("processos", data.get("processos") or [])}
 
 
 @app.post("/api/sessao/{sid}/direto/plano")
@@ -1552,6 +1578,150 @@ def direto_fichas(sid: str, req: DiretoReq):
     if f"nextt:{dest_key}" not in direto.pontas.PONTAS_QUE_ACEITAM_ESCRITA:
         raise HTTPException(403, "o Gravar direto está liberado só no ambiente de apresentação por enquanto")
     return _direto_fichas(data, row, dest_key, did)
+
+
+# ---- Gravar direto: um cliente ou parte adversa por vez (ver direto_pessoas.py) ----
+class DiretoPessoaReq(BaseModel):
+    tipo: str                    # clientes | partes_adversas
+    i: int
+    chave: str                   # direto_pessoas.chave_da_linha: a linha i ainda e' a mesma pessoa
+    assinatura: str = ""         # do plano que a pessoa viu
+    campos: list[str] = []       # ao completar um cadastro que ja existe: os campos que ela marcou
+    confirmar: bool = False
+
+
+def _direto_pessoa_linha(data: dict, req: DiretoPessoaReq) -> dict:
+    if req.tipo not in direto_pessoas.TIPOS:
+        raise HTTPException(400, "tipo tem de ser clientes ou partes_adversas")
+    linhas = data.get(req.tipo) or []
+    if not 0 <= req.i < len(linhas) or direto_pessoas.chave_da_linha(linhas[req.i]) != req.chave:
+        raise HTTPException(409, "a lista desta sessão mudou desde que você abriu a tela: recarregue a página")
+    return linhas[req.i]
+
+
+def _direto_pessoa_plano(data: dict, req: DiretoPessoaReq, dest) -> dict:
+    row = _direto_pessoa_linha(data, req)
+    try:
+        return direto_pessoas.planejar(row, req.tipo, dest, data)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"não consegui montar o plano: {str(e)[:300]}")
+
+
+@app.get("/api/sessao/{sid}/direto-pessoas")
+def direto_pessoas_lista(sid: str, tipo: str = "clientes"):
+    """As pessoas da sessao e em que pe' esta cada uma, para a tela do Gravar direto. So le a sessao local."""
+    if tipo not in direto_pessoas.TIPOS:
+        raise HTTPException(400, "tipo tem de ser clientes ou partes_adversas")
+    data = _load(sid)
+    dest_key = _destino_da_sessao(data)
+    out = []
+    for i, r in enumerate(data.get(tipo) or []):
+        if r.get("_envio"):
+            estado, did = "incerto", None
+        elif r.get("_gravado"):
+            estado, did = "gravado", r["_gravado"].get("id")
+        elif r.get("_ja_existe"):
+            estado, did = "existe", r.get("_destino_id")
+        else:
+            estado, did = "criar", None
+        out.append({"i": i, "chave": direto_pessoas.chave_da_linha(r), "nome": r.get("nome_completo_razao_social") or "",
+                    "documento": r.get("cpf_cnpj") or "", "estado": estado, "id_destino": did})
+    return {"destino": dest_key, "liberado": f"nextt:{dest_key}" in direto.pontas.PONTAS_QUE_ACEITAM_ESCRITA,
+            "tipo": tipo, "pessoas": out, "incertos": lotes.incertos(tipo, data.get(tipo) or [])}
+
+
+@app.post("/api/sessao/{sid}/direto-pessoas/plano")
+def direto_pessoas_plano(sid: str, req: DiretoPessoaReq):
+    """O que o Gravar direto faria com uma pessoa. So le (sessao e destino)."""
+    data = _load(sid)
+    dest = direto_pessoas.Destino(_checar_destino(_destino_da_sessao(data), escrita=False))
+    plano = _direto_pessoa_plano(data, req, dest)
+    return {k: v for k, v in plano.items() if not k.startswith("_")}
+
+
+@app.post("/api/sessao/{sid}/direto-pessoas/gravar")
+def direto_pessoas_gravar(sid: str, req: DiretoPessoaReq):
+    """Cadastra ou completa UMA pessoa no destino. GATE: confirmar=true + a assinatura do plano que a pessoa viu. ESCRITA."""
+    if not req.confirmar:
+        raise HTTPException(400, "gravar precisa de confirmação")
+    celula.exigir_gravacao("gravar cadastro de pessoa no NEXTT")
+    data = _load(sid)
+    dest_key = _checar_destino(_destino_da_sessao(data))
+    dest = direto_pessoas.Destino(dest_key)
+    if not dest.liberado():
+        raise HTTPException(403, "o Gravar direto está liberado só no ambiente de apresentação por enquanto")
+    # uma gravacao de pessoa por vez no destino, do plano ate' o desfecho: o plano procura a pessoa la', e duas
+    # gravacoes em paralelo nao enxergariam uma a outra
+    trava = _DIRETO_PESSOA_LOCKS.setdefault(dest_key, threading.Lock())
+    if not trava.acquire(blocking=False):
+        raise HTTPException(409, "há outra gravação de pessoa em andamento neste NEXTT: espere ela terminar")
+    try:
+        return _direto_pessoa_gravar(sid, req, dest_key, dest)
+    finally:
+        trava.release()
+
+
+_DIRETO_PESSOA_LOCKS: dict = {}
+
+
+def _direto_pessoa_gravar(sid: str, req: DiretoPessoaReq, dest_key: str, dest) -> dict:
+    data = _load(sid)
+    plano = _direto_pessoa_plano(data, req, dest)
+    if plano["bloqueios"]:
+        raise HTTPException(409, plano["bloqueios"][0])
+    if plano["assinatura"] != req.assinatura:
+        raise HTTPException(409, "o que seria gravado mudou desde que você viu o plano: confira de novo")
+    if plano["acao"] == "completar":
+        oferecidos = {c["chave"] for c in plano["campos"]}
+        if not req.campos or not set(req.campos) <= oferecidos:
+            raise HTTPException(400, "marque ao menos um dos campos oferecidos")
+    try:
+        esc = dest.escritor()                  # login antes de marcar qualquer coisa como enviada
+    except celula.SemPermissao:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"não consegui entrar no NEXTT de destino para gravar: {str(e)[:300]}")
+
+    mostra = {c["chave"]: c["vai"] for c in plano["campos"]}
+    if plano["acao"] == "completar":
+        r = direto_pessoas.completar(dest, esc, plano, req.campos)
+        enviado = {c["chave"]: c["valor"] for c in plano["campos"] if c["chave"] in set(req.campos)}
+    else:
+        with _LOCK:
+            d = _load(sid)
+            row = _direto_pessoa_linha(d, req)
+            linhas = d[req.tipo]
+            if lotes.em_andamento(linhas):
+                raise HTTPException(409, "já há uma gravação em andamento nesta sessão: espere ela terminar")
+            preso = direto_pessoas.envio_parecido(row, d)
+            if preso:
+                raise HTTPException(409, preso)
+            usados = [(x.get("_gravado") or x.get("_envio") or {}).get("lote") or 0 for x in linhas]
+            lote = max([LOTE_DIRETO - 1] + usados) + 1
+            lotes.numerar([row])
+            if not lotes.marcar_envio(linhas, [row["_lid"]], lote):
+                raise HTTPException(409, "esta pessoa já foi enviada ou gravada: recarregue a página")
+            _save(sid, d)                      # antes de enviar: se o servidor cair agora, o envio fica incerto
+        r = direto_pessoas.criar(dest, esc, plano, req.chave)
+        with _LOCK:
+            d = _load(sid)
+            for x in lotes.fechar_envio(d[req.tipo], lote, r["desfecho"]):
+                if r["desfecho"] == "gravado":
+                    x["_gravado"]["id"] = r["id"]
+            _save(sid, d)
+        enviado = {k: v for k, v in plano["_corpo"].items()}
+
+    # so' o que esta' aqui sai para a tela: r["antes"] tem o cadastro inteiro, com a senha do gov.br
+    out = {"acao": plano["acao"], "tipo": req.tipo, "destino": dest_key, "desfecho": r["desfecho"], "mensagem": r["mensagem"],
+           "id": r["id"], "conferencia": None, "erro_conferencia": "", "fichas": None}
+    if r["id"] and (r["desfecho"] == "gravado" or (plano["acao"] == "completar" and r["desfecho"] == "incerto")):
+        try:
+            out["conferencia"] = direto_pessoas.conferir(dest, r["id"], enviado, mostra, antes=r.get("antes"))
+        except Exception as e:  # noqa: BLE001
+            out["erro_conferencia"] = str(e)[:300]
+    elif plano["acao"] == "criar" and r["desfecho"] == "gravado":
+        out["erro_conferencia"] = "o NEXTT confirmou o cadastro mas não devolveu o número dele: confira na tela dele"
+    return out
 
 
 def _dedup_core(sid: str, alvos: list[str], com_candidatos: bool = False):

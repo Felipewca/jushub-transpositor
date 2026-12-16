@@ -1638,6 +1638,7 @@
 .dir-estado{ font-size:12px; white-space:nowrap; }
 .dir-estado.gravado{ color:#2e8b57; }
 .dir-estado.incerto{ color:#c77700; font-weight:600; }
+.dir-abas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .dir-prazo{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:12px 0; font-weight:600; }
 .dir-prazo span{ font-weight:400; }
 .dir-ok{ font-size:15px; margin:6px 0 12px; }
@@ -2300,7 +2301,7 @@
             <button class="mi" id="miManual" role="menuitem" onclick="escolherTransposicao('manual')">
               <b>📄 Manual (planilha)</b><span>Gera as planilhas .xlsx para validar e importar passo a passo, ou na tela do NEXTT.</span></button>
             <button class="mi" id="miDireto" role="menuitem" onclick="escolherTransposicao('direto')">
-              <b>🎯 Direto, sem planilha</b><span>Cria ou completa um processo por vez pela conta do NEXTT, e confere o que ficou gravado. Por enquanto, só no ambiente de apresentação.</span></button>
+              <b>🎯 Direto, sem planilha</b><span>Cadastra ou completa um processo, cliente ou parte adversa por vez pela conta do NEXTT, e confere o que ficou gravado. Por enquanto, só no ambiente de apresentação.</span></button>
           </div>
         </div>
       </div>
@@ -2499,7 +2500,7 @@ function erroDoIntermediario(status, path){
   const oque = (status === 504 || status === 524)
     ? `O servidor demorou demais e a conexão foi cortada antes da resposta (erro ${status}).`
     : `O servidor não respondeu a este pedido (erro ${status}).`;
-  if(/\/(importar(-lotes)?|criar-pastas|fichas\/transpor|promover|direto\/(gravar|fichas))(\?|$)/.test(path))
+  if(/\/(importar(-lotes)?|criar-pastas|fichas\/transpor|promover|direto\/(gravar|fichas)|direto-pessoas\/gravar)(\?|$)/.test(path))
     return oque + " Atenção: a gravação pode ter continuado no servidor. Confira no NEXTT antes de tentar de novo, para não duplicar.";
   if(/\/validar(-lotes)?(\?|$)/.test(path)) return oque + " A validação não grava nada: pode tentar de novo.";
   return oque + " Espere um minuto e tente de novo.";
@@ -6614,8 +6615,18 @@ async function trpResolver(tipo, lote, envio, entrou, btn){
   }catch(e){ toast("Não deu para anotar", e.message, "err"); busy(btn, false); }
 }
 
-/* ---- Gravar direto: um processo por vez, sem planilha (backend/direto.py) ---- */
-const DIR = { lista: null, proc: null, plano: null, prazo: "", pedido: 0, gravando: false };
+/* ---- Gravar direto: um processo, cliente ou parte adversa por vez, sem planilha (backend/direto.py e direto_pessoas.py) ---- */
+const DIR = { tipo: "processos", lista: null, proc: null, plano: null, prazo: "", pedido: 0, gravando: false };
+const DIR_ABAS = [["processos", "Processos"], ["clientes", "Clientes"], ["partes_adversas", "Partes adversas"]];
+
+function dirAbas(){
+  return `<div class="dir-abas" role="tablist">` + DIR_ABAS.map(([k, nome]) =>
+    `<button role="tab" aria-selected="${k === DIR.tipo}" class="${k === DIR.tipo ? "btn-primary" : "btn-ghost"} btn-sm" onclick="dirAba('${k}')">${nome}</button>`).join("") + `</div>`;
+}
+function dirAba(k){
+  if(DIR.gravando){ toast("Aguarde", "Ainda há uma gravação em andamento.", "warn"); return; }
+  DIR.tipo = k; dirLista();
+}
 
 function abrirDireto(){
   if(!state.sid || !state.sessao){ toast("Sem sessão", "Busque na origem primeiro.", "warn"); return; }
@@ -6630,19 +6641,24 @@ function abrirDireto(){
 }
 
 async function dirLista(){
+  if(DIR.gravando){   // sair da tela agora esconderia a conferencia do que esta sendo gravado
+    if(el("dirCorpo") && !el("dirCorpo").innerHTML.trim()) el("dirCorpo").innerHTML = `<p class="muted">Ainda há uma gravação em andamento…</p>`;
+    toast("Aguarde", "Ainda há uma gravação em andamento.", "warn"); return;
+  }
   const pedido = ++DIR.pedido;
   DIR.proc = null; DIR.plano = null;
   el("dirTitulo").textContent = "🎯 Gravar direto";
-  el("dirCorpo").innerHTML = `<p class="muted">Carregando os processos…</p>`;
   el("dirRodape").innerHTML = `<button class="btn-ghost" onclick="fecharModal()">Fechar</button>`;
+  if(DIR.tipo !== "processos") return dirpLista(pedido);
+  el("dirCorpo").innerHTML = dirAbas() + `<p class="muted">Carregando os processos…</p>`;
   let r;
   try{ r = await api("GET", `/api/sessao/${state.sid}/direto`); }
-  catch(e){ if(pedido === DIR.pedido && el("dirCorpo")) el("dirCorpo").innerHTML = `<div class="hint">Não consegui abrir: ${esc(e.message)}</div>`; return; }
+  catch(e){ if(pedido === DIR.pedido && el("dirCorpo")) el("dirCorpo").innerHTML = dirAbas() + `<div class="hint">Não consegui abrir: ${esc(e.message)}</div>`; return; }
   if(pedido !== DIR.pedido || !el("dirCorpo")) return;
   DIR.lista = r;
   const dest = String(r.destino || "").toUpperCase();
   el("dirTitulo").textContent = `🎯 Gravar direto em ${dest}`;
-  const presos = trpIncertosDaSessao().filter(g => g.tipo === "processos");
+  const presos = r.incertos ? r.incertos.map(g => ({ ...g, tipo: "processos" })) : trpIncertosDaSessao().filter(g => g.tipo === "processos");
   const rot = { criar: "novo", existe: "já existe", gravado: "gravado", incerto: "sem resposta" };
   const linhas = r.processos.map(p => {
     const acao = !r.liberado ? "" : p.estado === "criar" ? "Conferir" : p.estado === "existe" ? "Completar" : "";
@@ -6652,7 +6668,7 @@ async function dirLista(){
       <td><span class="dir-estado ${esc(p.estado)}">${esc(rot[p.estado] || p.estado)}${p.id_destino ? " · nº " + esc(p.id_destino) : ""}</span></td>
       <td class="dir-acao">${acao ? `<button class="btn-ghost btn-sm" onclick="dirAbrir(${p.i})">${acao}</button>` : ""}</td></tr>`;
   }).join("");
-  el("dirCorpo").innerHTML =
+  el("dirCorpo").innerHTML = dirAbas() +
     (r.liberado
       ? `<p>Escolha um processo. Antes de gravar você vê cada campo como vai para o NEXTT, e depois de gravar o Transpositor relê o processo lá e diz o que ficou.</p>`
       : `<div class="hint">O Gravar direto está liberado só no ambiente de <b>apresentação</b> por enquanto. O destino desta sessão é <b>${esc(dest)}</b>: use o Automático ou o Manual.</div>`) +
@@ -6669,6 +6685,7 @@ function dirAbrir(i){
 }
 
 async function dirPlanejar(){
+  if(DIR.gravando){ toast("Aguarde", "Ainda há uma gravação em andamento.", "warn"); return; }
   const pedido = ++DIR.pedido, p = DIR.proc;
   DIR.plano = null;
   el("dirCorpo").innerHTML = `<p class="muted">Consultando o NEXTT de ${esc(String(DIR.lista.destino).toUpperCase())}: tipo de ação, situação, pessoas… pode levar um minuto.</p>`;
@@ -6713,8 +6730,11 @@ function dirMarcados(){ return Array.from(el("dirCorpo").querySelectorAll("input
 
 function dirBotao(){
   const b = el("dirGravarBtn"); if(!b || !DIR.plano) return;
-  const outraData = DIR.plano.acao === "criar" && DIR.prazo !== DIR.plano.prazo;
-  b.disabled = !!DIR.plano.bloqueios.length || outraData || (DIR.plano.acao === "completar" && !dirMarcados().length);
+  const outraData = DIR.tipo === "processos" && DIR.plano.acao === "criar" && DIR.prazo !== DIR.plano.prazo;
+  const marc = DIR.plano.acao === "completar" ? dirMarcados() : [];
+  const sozinho = (DIR.plano.campos || []).find(c => c.exige && marc.includes(c.chave) && !marc.includes(c.exige));
+  b.disabled = !!DIR.plano.bloqueios.length || outraData || !!sozinho || (DIR.plano.acao === "completar" && !marc.length);
+  b.title = sozinho ? `${sozinho.campo} só vai junto com o telefone dele: marque os dois` : "";
 }
 
 async function dirGravar(btn){
@@ -6731,6 +6751,7 @@ async function dirGravar(btn){
   if(trocas.length) msg += "\n\nVão SUBSTITUIR o que está lá:\n" + trocas.map(c => `- ${c.campo}: ${String(c.esta).slice(0, 80)} → ${String(c.vai).slice(0, 80)}`).join("\n");
   if(!confirm(msg)) return;
   DIR.gravando = true;
+  el("dirRodape").insertAdjacentHTML("afterbegin", `<button class="btn-ghost" onclick="fecharModal()">Fechar</button>`);
   const pedido = ++DIR.pedido;
   btn.dataset._label = "gravando…"; busy(btn, true);
   let r, erro = "", semResposta = false;
@@ -6741,10 +6762,12 @@ async function dirGravar(btn){
     // "nao gravei" so' com uma resposta do proprio Transpositor; rede caida ou erro de proxy nao diz o que houve
     semResposta = !(e.payload && typeof e.payload === "object" && e.payload.detail !== undefined) && !/^Há alterações não salvas|^A revisão não recarregou/.test(erro);
   }
-  DIR.gravando = false;
   try{ await recarregarSessao(); }catch(e){}
+  DIR.gravando = false;      // so' agora: um Voltar durante o recarregar esconderia a conferencia
   if(pedido !== DIR.pedido || !el("dirCorpo")){
-    toast(erro ? "Gravar direto" : "Gravar direto terminou", erro || (r.desfecho === "gravado" ? "Processo gravado." : r.mensagem), erro || r.desfecho !== "gravado" ? "warn" : "ok");
+    const ruins = erro ? [] : (r.conferencia || []).filter(c => c.ok === false).map(c => `${c.campo}: ${c.ficou}`);
+    const bem = !erro && r.desfecho === "gravado" && !r.erro_conferencia && !ruins.length;
+    toast("Gravar direto", erro || (bem ? "Processo gravado." : ruins.length ? "Confira no NEXTT. " + ruins.join("; ") : r.erro_conferencia || r.mensagem || "Confira no NEXTT."), bem ? "ok" : "err");
     return;
   }
   el("dirRodape").innerHTML = `<button class="btn-ghost" onclick="dirLista()">Voltar aos processos</button>
@@ -6756,6 +6779,149 @@ async function dirGravar(btn){
   el("dirCorpo").innerHTML = dirResultadoHtml(r);
 }
 
+/* ---- clientes e partes adversas ---- */
+const DIR_PESSOA = {
+  clientes:        { um: "cliente", o: "o cliente", O: "O cliente", varios: "clientes", criado: "Cliente cadastrado", atualizado: "Cliente atualizado" },
+  partes_adversas: { um: "parte adversa", o: "a parte adversa", O: "A parte adversa", varios: "partes adversas", criado: "Parte adversa cadastrada", atualizado: "Parte adversa atualizada" },
+};
+
+async function dirpLista(pedido){
+  const w = DIR_PESSOA[DIR.tipo], tipo = DIR.tipo;
+  el("dirCorpo").innerHTML = dirAbas() + `<p class="muted">Carregando…</p>`;
+  let r;
+  try{ r = await api("GET", `/api/sessao/${state.sid}/direto-pessoas?tipo=${tipo}`); }
+  catch(e){ if(pedido === DIR.pedido && el("dirCorpo")) el("dirCorpo").innerHTML = dirAbas() + `<div class="hint">Não consegui abrir: ${esc(e.message)}</div>`; return; }
+  if(pedido !== DIR.pedido || !el("dirCorpo")) return;
+  DIR.lista = r;
+  const dest = String(r.destino || "").toUpperCase();
+  el("dirTitulo").textContent = `🎯 Gravar direto em ${dest}`;
+  const presos = (r.incertos || []).map(g => ({ ...g, tipo }));
+  const rot = { criar: "a conferir", existe: "já existe", gravado: "gravado", incerto: "sem resposta" };
+  const linhas = r.pessoas.map(p => {
+    const acao = !r.liberado ? "" : p.estado === "criar" ? "Conferir" : p.estado === "existe" ? "Completar" : "";
+    return `<tr>
+      <td>${p.i + 1}</td>
+      <td><b>${esc(p.nome || "(sem nome)")}</b><div class="muted small">${esc(p.documento || "sem CPF/CNPJ")}</div></td>
+      <td><span class="dir-estado ${esc(p.estado)}">${esc(rot[p.estado] || p.estado)}${p.id_destino ? " · nº " + esc(p.id_destino) : ""}</span></td>
+      <td class="dir-acao">${acao ? `<button class="btn-ghost btn-sm" onclick="dirpAbrir(${p.i})">${acao}</button>` : ""}</td></tr>`;
+  }).join("");
+  el("dirCorpo").innerHTML = dirAbas() +
+    (r.liberado
+      ? `<p>Escolha quem gravar. O Transpositor procura a pessoa no NEXTT pelo CPF/CNPJ: se não está lá, cadastra; se está, mostra o que falta no cadastro dela. Você vê cada campo antes.</p>`
+      : `<div class="hint">O Gravar direto está liberado só no ambiente de <b>apresentação</b> por enquanto. O destino desta sessão é <b>${esc(dest)}</b>: use o Automático ou o Manual.</div>`) +
+    trpIncertosHtml(presos) +
+    (r.pessoas.length
+      ? `<div class="dir-rola"><table class="dir-tab"><thead><tr><th>#</th><th>Nome</th><th>No destino</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>`
+      : `<p class="muted">Esta sessão não tem ${esc(w.varios)}.</p>`);
+}
+
+function dirpAbrir(i){
+  DIR.proc = DIR.lista.pessoas.find(p => p.i === i);
+  dirpPlanejar();
+}
+
+async function dirpPlanejar(){
+  if(DIR.gravando){ toast("Aguarde", "Ainda há uma gravação em andamento.", "warn"); return; }
+  const pedido = ++DIR.pedido, p = DIR.proc, w = DIR_PESSOA[DIR.tipo];
+  DIR.plano = null;
+  el("dirCorpo").innerHTML = `<p class="muted">Procurando no NEXTT de ${esc(String(DIR.lista.destino).toUpperCase())}…</p>`;
+  el("dirRodape").innerHTML = `<button class="btn-ghost" onclick="dirLista()">Voltar</button>`;
+  let r;
+  try{ r = await api("POST", `/api/sessao/${state.sid}/direto-pessoas/plano`, { tipo: DIR.tipo, i: p.i, chave: p.chave }); }
+  catch(e){ if(pedido === DIR.pedido && el("dirCorpo")) el("dirCorpo").innerHTML = `<div class="hint">Não consegui conferir: ${esc(e.message)}</div>`; return; }
+  if(pedido !== DIR.pedido || !el("dirCorpo")) return;
+  DIR.plano = r;
+  const completar = r.acao === "completar";
+  let h = `<p><b>${esc(p.nome || "(sem nome)")}</b> <span class="muted">· ${esc(p.documento || "sem CPF/CNPJ")}</span></p>`;
+  if(r.bloqueios.length)
+    h += `<div class="trp-faltas"><div class="nb-title">⚠ ${completar ? "Não dá para gravar" : "Falta resolver antes de gravar"}</div>` +
+      r.bloqueios.map(b => `<div class="trp-falta"><div class="trp-falta-txt">${esc(b)}</div></div>`).join("") +
+      (completar ? "" : `<div class="trp-det">Os dados se corrigem na <b>Revisão</b>, na lista de ${esc(w.varios)}. Depois volte aqui.</div>`) + `</div>`;
+  h += r.avisos.map(a => `<div class="hint">${esc(a)}</div>`).join("");
+  if(r.campos.length && completar)
+    h += `<p>Já está no NEXTT (cadastro nº ${esc(r.id_destino)}). Marque o que gravar; o resto do cadastro, com anexos, não muda. O que está em branco lá vem marcado, menos o que depende de um dado que seria trocado (o número de outra rua, o contato de outro telefone). O que substituiria um dado de lá vem desmarcado.</p>
+      <div class="dir-rola"><table class="dir-tab"><thead><tr><th></th><th>Campo</th><th>Está no NEXTT</th><th>Passa a ser</th></tr></thead><tbody>` +
+      r.campos.map(c => `<tr><td><input type="checkbox" data-campo="${esc(c.chave)}" ${c.marcado ? "checked" : ""} onchange="dirBotao()"></td>
+        <td>${esc(c.campo)}${c.exige ? `<div class="muted small">só junto com o telefone</div>` : ""}</td><td>${c.esta ? esc(c.esta) : '<span class="muted">em branco</span>'}</td><td><b>${esc(c.vai)}</b></td></tr>`).join("") +
+      `</tbody></table></div>`;
+  else if(r.campos.length)
+    h += `<div class="dir-rola"><table class="dir-tab"><thead><tr><th>Campo</th><th>Vai para o NEXTT</th></tr></thead><tbody>` +
+      r.campos.map(c => `<tr><td>${esc(c.campo)}</td><td>${esc(c.vai)}</td></tr>`).join("") +
+      `</tbody></table></div><div class="trp-det">Anexos, etiquetas e pessoas vinculadas não vão por aqui.</div>`;
+  el("dirCorpo").innerHTML = h;
+  el("dirRodape").innerHTML = `<button class="btn-ghost" onclick="dirLista()">Voltar</button>
+    <button class="btn-ghost" onclick="dirpPlanejar()">Conferir de novo</button>
+    ${r.liberado && r.acao !== "feito" ? `<button class="btn-green" id="dirGravarBtn" onclick="dirpGravar(this)">${completar ? "Gravar os campos marcados" : "Cadastrar no NEXTT"}</button>` : ""}`;
+  dirBotao();
+}
+
+async function dirpGravar(btn){
+  if(DIR.gravando || !DIR.plano || DIR.plano.bloqueios.length) return;
+  const p = DIR.proc, r0 = DIR.plano, completar = r0.acao === "completar", tipo = DIR.tipo, w = DIR_PESSOA[tipo];
+  const campos = completar ? dirMarcados() : [];
+  const dest = String(r0.destino).toUpperCase();
+  const trocas = completar ? r0.campos.filter(c => campos.includes(c.chave) && c.modo === "substituir") : [];
+  let msg = completar
+    ? `Gravar ${campos.length} campo(s) no cadastro nº ${r0.id_destino}, no NEXTT de ${dest}?`
+    : `Cadastrar ${p.nome} como ${w.um} no NEXTT de ${dest}?`;
+  if((r0.confirmar || []).length) msg += "\n\nATENÇÃO:\n" + r0.confirmar.map(x => "- " + x).join("\n");
+  if(trocas.length) msg += "\n\nVão SUBSTITUIR o que está lá:\n" + trocas.map(c => `- ${c.campo}: ${String(c.esta).slice(0, 80)} → ${String(c.vai).slice(0, 80)}`).join("\n");
+  if(!confirm(msg)) return;
+  DIR.gravando = true;
+  el("dirRodape").insertAdjacentHTML("afterbegin", `<button class="btn-ghost" onclick="fecharModal()">Fechar</button>`);
+  const pedido = ++DIR.pedido;
+  btn.dataset._label = "gravando…"; busy(btn, true);
+  let r, erro = "", semResposta = false;
+  try{ r = await api("POST", `/api/sessao/${state.sid}/direto-pessoas/gravar`,
+         { tipo, i: p.i, chave: p.chave, assinatura: r0.assinatura, campos, confirmar: true }); }
+  catch(e){
+    erro = e.message;
+    // "nao gravei" so' com uma resposta do proprio Transpositor; rede caida ou erro de proxy nao diz o que houve
+    semResposta = !(e.payload && typeof e.payload === "object" && e.payload.detail !== undefined) && !/^Há alterações não salvas|^A revisão não recarregou/.test(erro);
+  }
+  try{ await recarregarSessao(); }catch(e){}
+  DIR.gravando = false;      // so' agora: um Voltar durante o recarregar esconderia a conferencia
+  if(pedido !== DIR.pedido || !el("dirCorpo")){
+    const ruins = erro ? [] : (r.conferencia || []).filter(c => c.ok === false).map(c => `${c.campo}: ${c.ficou}`);
+    const bem = !erro && r.desfecho === "gravado" && !r.erro_conferencia && !ruins.length;
+    toast(`Gravar direto · ${p.nome}`, erro || (bem ? "Cadastro gravado." : ruins.length ? "Confira no NEXTT. " + ruins.join("; ") : r.erro_conferencia || r.mensagem || "Confira no NEXTT."), bem ? "ok" : "err");
+    return;
+  }
+  el("dirRodape").innerHTML = `<button class="btn-ghost" onclick="dirLista()">Voltar à lista</button>
+    <button class="btn-primary" onclick="fecharModal()">Fechar</button>`;
+  if(erro && semResposta){ el("dirCorpo").innerHTML = `<div class="trp-faltas trp-incertos"><div class="nb-title">⚠ Não sei se gravou</div><div class="trp-falta"><div class="trp-falta-txt">
+    A resposta não chegou até esta tela, e a gravação pode ter continuado no servidor. <b>Não cadastre de novo.</b> Espere um minuto, clique em <b>Voltar à lista</b> para ver em que pé ficou, e procure a pessoa no NEXTT.
+    <div class="trp-det">${esc(erro)}</div></div></div></div>`; return; }
+  if(erro){ el("dirCorpo").innerHTML = `<div class="trp-faltas"><div class="nb-title">⚠ Não gravei</div><div class="trp-falta"><div class="trp-falta-txt">${esc(erro)}</div></div></div>`; return; }
+  el("dirCorpo").innerHTML = dirpResultadoHtml(r, w);
+}
+
+function dirpResultadoHtml(r, w){
+  let h = "";
+  if(r.desfecho === "nao_gravado")
+    return `<div class="trp-faltas"><div class="nb-title">⚠ ${w.O} não foi gravad${w.o[0]}</div><div class="trp-falta"><div class="trp-falta-txt">${esc(r.mensagem)}</div></div></div>`;
+  if(r.desfecho === "incerto" && r.acao === "criar")
+    return `<div class="trp-faltas trp-incertos"><div class="nb-title">⚠ O NEXTT não respondeu</div><div class="trp-falta"><div class="trp-falta-txt">
+      O pedido saiu e a resposta não chegou: o cadastro pode ter sido feito ou não. Procure a pessoa no NEXTT. Depois, em <b>Voltar à lista</b>, diga o que encontrou.
+      Enquanto isso o Transpositor não envia de novo. <div class="trp-det">${esc(r.mensagem)}</div></div></div></div>`;
+  if(r.desfecho === "incerto")
+    h += r.conferencia ? `<div class="hint">O NEXTT não respondeu ao envio. Reli o cadastro nº ${esc(r.id)}: abaixo está o que ficou.</div>`
+      : `<div class="hint">O NEXTT não respondeu e não consegui reler o cadastro: a alteração pode ter entrado ou não. Confira o nº ${esc(r.id)} no NEXTT.</div>`;
+  else
+    h += `<div class="dir-ok">✓ ${r.acao === "criar" ? w.criado : w.atualizado} no NEXTT de ${esc(String(r.destino).toUpperCase())}${r.id ? ` — nº <b>${esc(r.id)}</b>` : ""}</div>`;
+  if(r.erro_conferencia) h += `<div class="hint">Não consegui conferir o que ficou gravado: ${esc(r.erro_conferencia)}</div>`;
+  if(r.conferencia && r.conferencia.length){
+    const n = r.conferencia.filter(c => c.ok === false && !c.extra).length;
+    const extras = r.conferencia.filter(c => c.extra).length;
+    h += `<p>${n ? `<b>${n} campo(s) não ficaram como enviados.</b> Complete-os na tela do NEXTT.` : "Reli o cadastro no NEXTT: o que foi enviado ficou como enviado."}
+      ${extras ? ` <b>Atenção: ${extras} campo(s) que você não marcou mudaram.</b> Confira o cadastro na tela do NEXTT.` : r.acao === "completar" ? " O resto do cadastro está como estava." : ""}</p>
+      <div class="dir-rola"><table class="dir-tab"><thead><tr><th></th><th>Campo</th><th>Enviado</th><th>Ficou</th></tr></thead><tbody>` +
+      r.conferencia.map(c => `<tr class="${c.ok === false ? "dir-nao" : ""}"><td>${c.ok ? "✓" : "✗"}</td><td>${esc(c.campo)}</td><td>${esc(c.vai)}</td><td>${c.ok ? "igual" : esc(c.ficou)}</td></tr>`).join("") +
+      `</tbody></table></div>`;
+  }
+  return h;
+}
+
 function dirResultadoHtml(r){
   let h = "";
   if(r.desfecho === "nao_gravado")
@@ -6765,7 +6931,8 @@ function dirResultadoHtml(r){
       O pedido saiu e a resposta não chegou: o processo pode ter sido criado ou não. Procure por ele no NEXTT. Depois, em <b>Voltar aos processos</b>, diga o que encontrou.
       Enquanto isso o Transpositor não o envia de novo. <div class="trp-det">${esc(r.mensagem)}</div></div></div></div>`;
   if(r.desfecho === "incerto")
-    h += `<div class="hint">O NEXTT não respondeu ao envio. Reli o processo ${esc(r.id)}: abaixo está o que ficou.</div>`;
+    h += r.conferencia ? `<div class="hint">O NEXTT não respondeu ao envio. Reli o processo ${esc(r.id)}: abaixo está o que ficou.</div>`
+      : `<div class="hint">O NEXTT não respondeu e não consegui reler o processo: a alteração pode ter entrado ou não. Confira o ${esc(r.id)} no NEXTT.</div>`;
   else
     h += `<div class="dir-ok">✓ ${r.acao === "criar" ? "Processo criado" : "Processo atualizado"} no NEXTT de ${esc(String(r.destino).toUpperCase())}${r.id ? ` — nº <b>${esc(r.id)}</b>` : ""}</div>`;
   if(r.erro_conferencia) h += `<div class="hint">Não consegui conferir o que ficou gravado: ${esc(r.erro_conferencia)}</div>`;
