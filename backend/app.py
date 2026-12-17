@@ -41,6 +41,7 @@ import direto_pessoas
 import equivalencia
 import exigencias
 import transpostos
+import pastas_sessao
 import pessoas_destino
 import fichas_destino
 import incongruencias
@@ -1104,7 +1105,8 @@ def importar(sid: str, req: ImportarReq):
         if outra:
             raise HTTPException(409, outra)
         lotes.numerar(alvo)
-        lotes.marcar_envio(linhas, [r["_lid"] for r in alvo], 0)
+        lotes.marcar_envio(linhas, [r["_lid"] for r in alvo], 0,
+                           apos=pastas_sessao.maior_id(dest) if req.tipo == "processos" else None)
         _save(sid, data)                  # antes de enviar: se o servidor cair agora, o envio fica como incerto
         transpostos.abrir_envio(origem, dest_key, pids, sid)
         try:
@@ -1277,11 +1279,12 @@ def importar_lotes(sid: str, req: LotesReq):
                 rec.update({"commitou": False, "motivo": "validacao reprovou (corrija e re-rode)",
                             "erros": nerr, "detalhesErros": (det or [])[:30]})
             else:
+                apos = pastas_sessao.maior_id(dest) if req.tipo == "processos" else None
                 with _LOCK:                       # antes de enviar: se o servidor cair agora, o lote fica incerto
                     d = _load(sid)
                     pids = _origens_das_linhas(d, req.tipo, lote)
                     outra = _trava_de_outra(d, dest_key, pids, sid)
-                    marcou = not outra and lotes.marcar_envio(_rows_do_tipo(d, req.tipo), [r["_lid"] for r in lote], li)
+                    marcou = not outra and lotes.marcar_envio(_rows_do_tipo(d, req.tipo), [r["_lid"] for r in lote], li, apos=apos)
                     if marcou:
                         _save(sid, d)
                         transpostos.abrir_envio(d.get("origem") or "", dest_key, pids, sid)
@@ -1852,6 +1855,133 @@ def criar_pastas(req: CriarPastasReq):
     if not res.get("ok"):
         raise HTTPException(400, res.get("erro") or "falha ao criar pastas")
     return res
+
+
+# ---- etapa 4: a pasta dos processos que esta transposicao criou (ver pastas_sessao.py) ----
+class PastaItem(BaseModel):
+    i: int
+    id_linha: str
+    id: int                      # o numero do processo no NEXTT de destino
+
+
+class PastasSessaoReq(BaseModel):
+    itens: list[PastaItem]
+    criar_peca: bool = False
+    fazer_pdf: bool = False
+    conta_id: str | None = None
+    executar_real: bool = False  # False = so simula
+
+
+@app.get("/api/sessao/{sid}/pastas")
+def pastas_lista(sid: str):
+    """Os processos que esta sessao gravou e o que se sabe da pasta de cada um. So le a sessao local."""
+    data = _load(sid)
+    dest_key = _destino_da_sessao(data)
+    dono = pastas_sessao.dono_do_arquivo()
+    return {"destino": dest_key, "dono": dono, "pode": dest_key == dono,
+            "processos": [pastas_sessao.resumo_linha(i, r) for i, r in pastas_sessao.criados(data)]}
+
+
+@app.post("/api/sessao/{sid}/pastas/achar")
+def pastas_achar(sid: str):
+    """Procura no destino o numero dos processos gravados por planilha. So le."""
+    data = _load(sid)
+    cli = NexttClient(_checar_destino(_destino_da_sessao(data), escrita=False), timeout=45)
+    if not cli.valida_login():
+        raise HTTPException(401, "o login no NEXTT de destino foi recusado")
+    return {"achados": {str(i): v for i, v in pastas_sessao.achar(cli, data).items()}}
+
+
+@app.post("/api/sessao/{sid}/pastas")
+def pastas_criar(sid: str, req: PastasSessaoReq):
+    """Cria (ou simula) a pasta dos processos escolhidos. Cada numero e' relido no destino antes: se algum nao for o
+    processo daquela linha, nenhuma pasta e' criada. GATE: executar_real=true para escrever."""
+    if not req.itens:
+        raise HTTPException(400, "marque ao menos um processo")
+    if not criacao_pasta.INTEGRACAO_OK:
+        raise HTTPException(400, "integracao 'Criacao de ID' indisponivel neste ambiente")
+    data = _load(sid)
+    dest_key = _checar_destino(_destino_da_sessao(data), escrita=False)
+    dono = pastas_sessao.dono_do_arquivo()
+    if dest_key != dono:
+        raise HTTPException(403, f"o Arquivo Virtual é do {dono.upper()}, e esta transposição foi para {dest_key.upper()}: "
+                                 "o mesmo número, lá, é de outro processo. Nenhuma pasta foi criada.")
+    if req.executar_real:
+        celula.exigir_gravacao("criar pasta no ARQUIVO VIRTUAL")
+    cli = NexttClient(dest_key, timeout=45)
+    if not cli.valida_login():
+        raise HTTPException(401, "o login no NEXTT de destino foi recusado")
+    try:
+        conferidos, problemas = pastas_sessao.conferir(cli, data, [(x.i, x.id_linha, x.id) for x in req.itens])
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"não consegui conferir os números no NEXTT, então nada foi criado: {str(e)[:300]}")
+    if problemas:
+        raise HTTPException(409, " · ".join(dict.fromkeys(problemas)) + ". Nenhuma pasta foi criada.")
+    if req.criar_peca:
+        # a peca sai do NEXTT da conta que assina: conta de outro escritorio traria o documento de outro processo
+        esc_conta = criacao_pasta.escritorio_da_conta(req.conta_id)
+        if not esc_conta:
+            raise HTTPException(400, "escolha quem assina a peça, ou desmarque “Gerar peça”. Nenhuma pasta foi criada.")
+        if esc_conta.casefold() != str(cli.slug).casefold():
+            raise HTTPException(403, f"a conta escolhida para assinar a peça é do NEXTT de {esc_conta.upper()}, e o processo é do "
+                                     f"{dest_key.upper()}: escolha uma conta do {dest_key.upper()}. Nenhuma pasta foi criada.")
+    linhas = data.get("processos") or []
+
+    def pendente(c):
+        p = linhas[c["i"]].get("_pasta_av") or {}
+        falta = p.get("status") == "criada_peca_pendente" or (
+            p.get("status") == "criada" and (not p.get("peca") or (req.fazer_pdf and not p.get("pdf"))))
+        return req.criar_peca and falta and str(p.get("id")) == str(c["id"])
+
+    # pasta criada aqui e ainda sem peca (nao pedida, ou pedida e falhou): o pedido com peca COMPLETA a pasta
+    # (no modo criar ela seria so' pulada)
+    grupos = [(False, [c for c in conferidos if not pendente(c)]), (True, [c for c in conferidos if pendente(c)])]
+    por_id, raiz_av, erros = {}, None, []
+    for completar, grupo in grupos:
+        if not grupo:
+            continue
+        res = criacao_pasta.criar_pastas([c["id"] for c in grupo], criar_peca=req.criar_peca and req.executar_real,
+                                         fazer_pdf=req.fazer_pdf, dry_run=not req.executar_real, conta_id=req.conta_id,
+                                         completar=completar)
+        if not res.get("ok"):
+            erros.append(res.get("erro") or "falha ao criar pastas")
+            for c in grupo:
+                por_id[c["id"]] = {"status": "erro", "erro": erros[-1]}
+            continue
+        raiz_av = res.get("raiz")
+        for x in res.get("resultados") or []:
+            por_id[int(x.get("id_pasta") or x.get("id") or 0)] = x
+    if erros and all(x.get("status") == "erro" for x in por_id.values()):
+        raise HTTPException(400, erros[0])
+    como = {"completada": "criada", "ja_completa": "criada", "completada_peca_pendente": "criada_peca_pendente"}
+    itens = []
+    for c in conferidos:
+        x = por_id.get(c["id"]) or {"status": "erro", "erro": "sem resposta da criação"}
+        peca = x.get("peca") or {}
+        itens.append({**c, "status": como.get(x.get("status"), x.get("status")), "completar": pendente(c),
+                      "caminho": x.get("destino") or "",
+                      "motivo": x.get("erro") or x.get("motivo") or "",
+                      "peca_erro": "" if peca.get("ok", True) else str(peca.get("erro") or "a peça não foi gerada")})
+    if req.executar_real:
+        feitos = [x for x in itens if x["status"] in ("criada", "criada_peca_pendente", "pulada")]
+        with _LOCK:
+            d = _load(sid)
+            linhas = d.get("processos") or []
+            ids_linha = {x.i: x.id_linha for x in req.itens}
+            for x in feitos:
+                i = x["i"]
+                if i < len(linhas) and str(linhas[i].get("Id")) == ids_linha[i] and linhas[i].get("_gravado"):
+                    antes = linhas[i].get("_pasta_av") or {}
+                    if x["status"] == "pulada" and antes.get("id") == x["id"] and antes.get("status") in pastas_sessao.FEITA_AQUI:
+                        continue          # continua valendo o que esta sessao fez (inclusive "peca pendente")
+                    linhas[i]["_pasta_av"] = {"id": x["id"], "status": x["status"], "quando": time.strftime("%d/%m %H:%M")}
+                    if req.criar_peca and x["status"] == "criada":
+                        linhas[i]["_pasta_av"]["peca"] = True
+                        if req.fazer_pdf or antes.get("pdf"):
+                            linhas[i]["_pasta_av"]["pdf"] = True
+            if feitos:
+                _save(sid, d)
+    return {"dry_run": not req.executar_real, "raiz": raiz_av, "itens": itens}
 
 
 # ---- previa do que o import criaria (SO LEITURA no destino) ---------------

@@ -99,7 +99,7 @@ def numerar(linhas: list) -> None:
             r["_lid"] = uuid.uuid4().hex[:12]
 
 
-def marcar_envio(linhas: list, lids: list, lote: int) -> bool:
+def marcar_envio(linhas: list, lids: list, lote: int, apos=None) -> bool:
     """Poe 'enviando' nas linhas do lote. False se alguma delas sumiu ou deixou de ser pendente
     (outra janela gravou, ou a conferencia a marcou): ai nao se envia."""
     por_lid = {r.get("_lid"): r for r in linhas}
@@ -109,6 +109,8 @@ def marcar_envio(linhas: list, lids: list, lote: int) -> bool:
     agora, envio = int(time.time()), uuid.uuid4().hex[:12]
     for r in alvo:
         r["_envio"] = {"lote": lote, "estado": "enviando", "quando": agora, "id": envio}
+        if apos is not None:                  # maior numero de processo no destino antes deste envio (etapa 4)
+            r["_envio"]["apos"] = apos
     return True
 
 
@@ -126,6 +128,8 @@ def fechar_envio(linhas: list, lote: int, desfecho: str) -> list:
             r.pop("_envio")
             if desfecho == "gravado":
                 r["_gravado"] = {"lote": lote}
+                if e.get("apos") is not None:
+                    r["_gravado"]["apos"] = e["apos"]
     return afetadas
 
 

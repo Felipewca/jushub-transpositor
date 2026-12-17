@@ -83,8 +83,37 @@ def _conta(conta_id):
         return None
 
 
+def escritorio_da_conta(conta_id) -> str | None:
+    """O escritorio do NEXTT em que esta conta gera a peca. None se a conta nao existe."""
+    if not INTEGRACAO_OK or conta_id in (None, ""):
+        return None
+    try:
+        _cid.listar_contas()
+        dados = getattr(_cid, "_CONTAS_FULL", {}).get(str(conta_id))
+        return str(dados.get("escritorio") or _cid.CFG["escritorio"]) if dados else None
+    except Exception:
+        return None
+
+
+def _com_peca_na_pasta(idp, raiz, fazer_pdf: bool) -> dict | None:
+    """Ao completar uma pasta: se o .docx da peca ja' esta la', ele nao e' gerado de novo (alguem pode ter preenchido o
+    documento); no maximo se faz o PDF dele. None = nao ha' .docx, segue o caminho normal."""
+    pasta = _cid.resolver_destino(int(idp), "", raiz)
+    docx, pdf = pasta / _cid.NOME_DOCX, pasta / _cid.NOME_PDF
+    if not docx.exists():
+        return None
+    reg = {"id_pasta": int(idp), "destino": str(pasta), "completar": True, "status": "completada",
+           "peca": {"ok": True, "ja_existia": True}}
+    if fazer_pdf and not pdf.exists():
+        conv = _cid.docx_para_pdf(docx, pdf)
+        if not conv.get("ok"):
+            reg["status"] = "completada_peca_pendente"
+            reg["peca"] = {"ok": False, "etapa": "pdf", "erro": conv.get("erro"), "pdf_pendente": True}
+    return reg
+
+
 def criar_pastas(ids, criar_peca: bool = False, fazer_pdf: bool = False,
-                 dry_run: bool = True, conta_id=None) -> dict:
+                 dry_run: bool = True, conta_id=None, completar: bool = False) -> dict:
     """Cria a pasta no servidor para cada ID. dry_run=True so simula (preview).
 
     Retorna {ok, disponivel, raiz, dry_run, resultados:[reg], erro}. Cada reg traz
@@ -125,8 +154,12 @@ def criar_pastas(ids, criar_peca: bool = False, fazer_pdf: bool = False,
     resultados = []
     for idp in ids:
         try:
+            reg = _com_peca_na_pasta(idp, raiz, bool(fazer_pdf)) if completar and criar_peca and not dry_run else None
+            if reg is not None:
+                resultados.append(reg)
+                continue
             reg = _cid.criar_pasta_id(idp, "", nx, ID_PECA_ATENDIMENTO,
-                                      bool(criar_peca), bool(fazer_pdf), bool(dry_run), raiz, False)
+                                      bool(criar_peca), bool(fazer_pdf), bool(dry_run), raiz, bool(completar))
         except Exception as e:
             reg = {"id": idp, "status": "erro", "erro": str(e)}
         resultados.append(reg)

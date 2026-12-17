@@ -430,6 +430,12 @@
   /* passo do fluxo que ainda nao pode ser usado:fica visivel, apagado, e diz o
      que o destrava. Sumir fazia a numeracao pular (1, 2, 5) e escondia justamente
      a informacao de quem esta comecando: qual e o proximo passo. */
+  .pasta-avulsa{margin:-4px 0 18px; padding:0 4px}
+  .pasta-avulsa > summary{cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0; width:max-content; max-width:100%}
+  .pasta-avulsa-corpo{padding:10px 0 4px}
+  .p4-num{width:104px}
+  .p4-cands{display:flex; flex-direction:column; gap:4px; margin-top:6px; align-items:flex-start}
+  .p4-cands button{text-align:left; white-space:normal}
   .passo-espera{opacity:.68}
   .passo-espera > .card-body{display:none}
   .passo-espera .passo-nota{display:block}
@@ -2319,21 +2325,42 @@
     </div>
   </section>
 
-  <!-- ===== CRIAR PASTA NO SERVIDOR (ferramenta avulsa, fora da numeracao) ===== -->
-  <section class="card" id="criarPastaCard">
-    <h2>Criar pasta no servidor <span class="badge-n">ferramenta avulsa</span></h2>
+  <!-- ===== 4. A PASTA DOS PROCESSOS QUE ESTA TRANSPOSICAO CRIOU ===== -->
+  <section class="card passo-espera" id="criarPastaCard">
+    <h2><span class="step">4</span> Criar a pasta no servidor <span class="badge-n" id="p4Badge"></span></h2>
+      <p class="passo-nota" id="p4Nota">abre depois de gravar: cada processo criado ganha a pasta com o número que recebeu no NEXTT.</p>
     <div class="card-body">
+      <div id="p4Aviso"></div>
+      <div id="p4Lista"></div>
+      <div id="p4Form" class="hidden">
+        <div class="row" style="margin-top:12px; gap:22px; align-items:center">
+          <label class="check">
+            <input type="checkbox" id="p4Peca" onchange="p4PecaMudou()">
+            Gerar peça de Atendimento Processual
+          </label>
+          <label class="check">
+            <input type="checkbox" id="p4Pdf" disabled>
+            Converter peça em PDF
+          </label>
+          <div class="field" id="p4ContaWrap" style="display:none">
+            <label for="p4Conta">Quem assina a peça (autoria)</label>
+            <select id="p4Conta"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px; gap:10px">
+          <button class="btn-ghost" id="p4Simular" onclick="p4Enviar(false, this)">Simular</button>
+          <button class="btn-green" id="p4Criar" onclick="p4Enviar(true, this)">Criar pasta</button>
+        </div>
+      </div>
+      <div id="p4Resultado" class="report" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <details class="pasta-avulsa" id="criarPastaAvulsa">
+    <summary>Criar a pasta de um processo que não veio desta transposição</summary>
+    <div class="pasta-avulsa-corpo">
       <div class="hint" style="margin-bottom:12px">
-        <!-- Deixou de ser "5 · passo final" em 2026-09-03. O cartao fica sempre ativo
-             e aceita qualquer ID digitado: nao depende de ter minerado nada nesta
-             sessao. Numera-lo como passo final de um fluxo cujos passos 3 e 4 voce
-             nem tinha comecado fazia a tela pular de 2 para 5 - e prometia uma
-             sequencia que o cartao nao cumpre. Gatea-lo atras de uma importacao
-             seria a outra saida, mas quebraria quem ja tem os IDs de antes. -->
-        Cria a pasta de um processo no <b>Arquivo Virtual</b> (servidor) a partir do
-        <b>ID no NEXTT</b>. Reutiliza a integração <span class="mono">Criação de ID</span>.
-        O caso comum é logo após importar &mdash; cada processo gravado ganha um ID novo
-        &mdash; mas serve para qualquer ID que você já tenha.
+        Para um processo que já estava no NEXTT: informe o número dele e a pasta é criada no <b>Arquivo Virtual</b>.
       </div>
 
       <div id="criarPastaIndisponivel" class="degraded-note hidden" style="margin-bottom:12px">
@@ -2344,7 +2371,7 @@
         <div class="hint" id="criarPastaRaiz" style="margin-bottom:10px"></div>
         <div class="row">
           <div class="field" style="flex:1; min-width:240px">
-            <label for="inpPastaIds">ID(s) novos criados no NEXTT</label>
+            <label for="inpPastaIds">ID(s) no NEXTT</label>
             <input type="text" id="inpPastaIds" placeholder="ex.: 10345, 10346" style="width:100%; min-width:220px">
           </div>
         </div>
@@ -2372,7 +2399,7 @@
         <div id="criarPastaResultado" class="report" style="margin-top:14px"></div>
       </div>
     </div>
-  </section>
+  </details>
 
 </div>
 </div><!-- /wrap -->
@@ -2841,6 +2868,7 @@ async function recarregarSessao(){
     if(state.regrasDestino){ state.regrasDestino = null; }
     if(state.decisoesDestino !== destinoCtx()){ await carregarDecisoes(); }   // sessao de outro destino: outras regras
     renderDecisoesTab();   // reclassifica as regras salvas: quais valem para ESTA sessao
+    p4Carregar();
   }catch(e){
     toast("Erro ao carregar sessão", e.message, "err");
   }
@@ -4964,7 +4992,7 @@ async function confirmarImport(tipo){
   }catch(e){
     busy(btn,false);
     toast("Falha ao importar", e.message, "err");
-  }
+  }finally{ if(tipo === "processos") p4Carregar(); }
 }
 
 /* ===================== VALIDAR / COMMITAR EM LOTES ===================== */
@@ -5042,7 +5070,7 @@ async function confirmarImportLotes(tipo, maxLotes){
   }catch(e){
     if(btn) busy(btn,false);
     toast("Falha na gravação em lotes", e.message, "err");
-  }
+  }finally{ if(tipo === "processos") p4Carregar(); }   // mesmo com erro: lotes anteriores podem ter entrado
 }
 
 function renderResultadoLotes(tipo, r){
@@ -5097,6 +5125,7 @@ function configurarCriacaoPasta(cp){
   } else {
     sel.appendChild(new Option("(sem contas configuradas)",""));
   }
+  el("p4Conta").innerHTML = sel.innerHTML;
   onCriarPecaChange();  // ajusta estado de fazer_pdf + visibilidade da conta
 }
 
@@ -5166,7 +5195,7 @@ function renderPastaResultado(r){
     const st = item.status || "erro";
     const lbl = PASTA_STATUS_LABEL[st] || st;
     h += `<tr>
-      <td class="pid">${esc(item.id)}</td>
+      <td class="pid">${esc(item.id_pasta ?? item.id)}</td>
       <td><span class="sbadge s-${esc(st)}">${esc(lbl)}</span></td>
       <td class="dest">${esc(item.destino || (item.erro || "—"))}</td>
     </tr>`;
@@ -5197,6 +5226,203 @@ function abrirModalCriarPasta(){
        </div>
      </div>`;
   el("modalBackPasta").addEventListener("click",(ev)=>{ if(ev.target.id==="modalBackPasta") fecharModal(); });
+}
+
+/* ===================== ETAPA 4 · PASTA DOS PROCESSOS CRIADOS ===================== */
+// O que a tela sabe de cada processo gravado nesta sessao: numero digitado ou achado, e se esta marcado.
+const P4 = { sid: null, dados: null, achados: {}, num: {}, marcado: {}, procurando: false, procurou: "", ocupado: false, pedido: 0 };
+
+function p4PecaMudou(){
+  const peca = el("p4Peca").checked;
+  el("p4Pdf").disabled = !peca;
+  if(!peca) el("p4Pdf").checked = false;
+  el("p4ContaWrap").style.display = peca ? "" : "none";
+}
+
+function p4Ir(){
+  fecharModal();
+  p4Carregar();
+  const c = el("criarPastaCard");
+  if(c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function p4Carregar(){
+  const sid = state.sid, pedido = ++P4.pedido;
+  if(P4.sid !== sid){
+    Object.assign(P4, { sid, dados: null, achados: {}, num: {}, marcado: {}, procurando: false, procurou: "" });
+    el("p4Resultado").innerHTML = "";
+    el("p4Badge").textContent = "";
+  }
+  if(!sid){ el("criarPastaCard").classList.add("passo-espera"); return; }
+  let r;
+  try{ r = await api("GET", `/api/sessao/${sid}/pastas`); }
+  catch(e){
+    if(pedido !== P4.pedido) return;
+    el("criarPastaCard").classList.remove("passo-espera");
+    el("p4Lista").innerHTML = "";
+    el("p4Form").classList.add("hidden");
+    el("p4Aviso").innerHTML = `<div class="hint">Não consegui ver os processos gravados: ${esc(e.message)} <button class="btn-ghost btn-sm" onclick="p4Carregar()">Tentar de novo</button></div>`;
+    return;
+  }
+  if(pedido !== P4.pedido || sid !== state.sid) return;
+  P4.dados = r;
+  p4Desenhar();
+  const semNumero = r.processos.filter(p => !p.id).map(p => p.i + ":" + p.id_linha).join(",");
+  if(r.pode && semNumero && semNumero !== P4.procurou) p4Achar();
+}
+
+async function p4Achar(){
+  const sid = P4.sid;
+  if(P4.procurando || !sid || !P4.dados) return;
+  P4.procurando = true;
+  P4.procurou = P4.dados.processos.filter(p => !p.id).map(p => p.i + ":" + p.id_linha).join(",");
+  p4Desenhar();
+  let r = null, erro = "";
+  try{ r = await api("POST", `/api/sessao/${sid}/pastas/achar`, {}); }
+  catch(e){ erro = e.message; }
+  if(P4.sid !== sid) return;
+  P4.procurando = false;
+  if(erro){
+    for(const p of P4.dados.processos) if(!p.id) P4.achados[p.i] = { motivo: "não consegui procurar o número: " + erro, candidatos: [] };
+  }else{
+    P4.achados = r.achados;
+    for(const [i, a] of Object.entries(r.achados))
+      if(a.id && P4.num[i] === undefined && !P4.dados.processos.some(p => String(p.i) === i && p.pasta)) P4.num[i] = String(a.id);
+  }
+  p4Desenhar();
+}
+
+function p4Numero(p){ return p.id ? String(p.id) : String(P4.num[p.i] ?? (p.pasta && p.pasta.id) ?? "").trim(); }
+function p4Marcado(p){
+  if(P4.marcado[p.i] !== undefined) return P4.marcado[p.i];
+  // vem marcado so' o que tem numero certo e ainda nao tem pasta; sugestao a pessoa marca
+  return !p.pasta && (!!p.id || !!(P4.achados[p.i] && P4.achados[p.i].certo));
+}
+
+function p4Desenhar(){
+  const r = P4.dados, card = el("criarPastaCard");
+  const procs = r ? r.processos : [];
+  card.classList.toggle("passo-espera", !procs.length);
+  if(!procs.length){ el("p4Badge").textContent = ""; return; }
+  const feitas = procs.filter(p => p.pasta).length;
+  el("p4Badge").textContent = `${feitas} de ${procs.length} com pasta`;
+  const cp = state.criacaoPasta;
+  let aviso = "";
+  if(!r.pode)
+    aviso = `<div class="hint">O Arquivo Virtual é do <b>${esc(String(r.dono).toUpperCase())}</b>, e esta transposição foi para <b>${esc(String(r.destino).toUpperCase())}</b>. O mesmo número, lá, é de outro processo, então a pasta não se cria por aqui.</div>`;
+  else if(cp && !cp.disponivel)
+    aviso = `<div class="degraded-note">integração "Criação de ID" indisponível neste ambiente</div>`;
+  else if(cp && cp.raiz)
+    aviso = `<div class="hint" style="margin-bottom:10px">Pastas em <span class="mono">${esc(cp.raiz)}</span></div>`;
+  el("p4Aviso").innerHTML = aviso;
+  const pode = r.pode && !(cp && !cp.disponivel);
+  const linhas = procs.map(p => {
+    const a = P4.achados[p.i] || {};
+    let num;
+    if(p.id) num = `<b>${esc(p.id)}</b>`;
+    else if(!r.pode) num = `<span class="muted">—</span>`;
+    else if(P4.procurando) num = `<span class="muted small">procurando no NEXTT…</span>`;
+    else{
+      num = `<input type="text" class="p4-num" inputmode="numeric" data-i="${p.i}" value="${esc(p4Numero(p))}" placeholder="nº" aria-label="Número do processo no NEXTT" oninput="p4Digitou(this)">`;
+      if(a.motivo) num += `<div class="muted small">${esc(a.motivo)}</div>`;
+      const cs = a.candidatos || [];
+      if(cs.length > 1 || (cs.length === 1 && !a.certo))
+        num += `<div class="p4-cands">` + cs.map(c => `<button class="btn-ghost btn-sm" onclick="p4Escolher(${p.i}, ${Number(c.id)})">${esc(c.id)} · ${esc(c.cliente || "sem cliente")}${c.parte ? " × " + esc(c.parte) : ""} · ${esc(c.numero || "sem número")} · ${esc(c.tipo_acao || "sem tipo")}${c.cadastrado ? " · cadastrado em " + esc(c.cadastrado) : ""}</button>`).join("") + `</div>`;
+    }
+    const st = p.pasta ? `<span class="dir-estado gravado">${p.pasta.status === "pulada" ? "já existe" : p.pasta.status === "criada_peca_pendente" ? "criada, peça pendente" : "criada"}</span>` : `<span class="dir-estado">sem pasta</span>`;
+    return `<tr>
+      <td>${pode ? `<input type="checkbox" data-i="${p.i}" ${p4Marcado(p) ? "checked" : ""} onchange="p4Marcou(this)" aria-label="Criar a pasta deste processo">` : ""}</td>
+      <td><b>${esc(p.cliente || "(sem cliente)")}</b><div class="muted small">${esc(p.cnj || "sem CNJ")}${p.tipo_acao ? " · " + esc(p.tipo_acao) : ""}</div></td>
+      <td>${num}</td>
+      <td>${st}</td></tr>`;
+  }).join("");
+  el("p4Lista").innerHTML =
+    `<div class="dir-rola"><table class="dir-tab"><thead><tr><th></th><th>Processo criado</th><th>Nº no NEXTT</th><th>Pasta</th></tr></thead><tbody>${linhas}</tbody></table></div>` +
+    (r.pode && !P4.procurando && procs.some(p => !p.id) ? `<div style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="p4Achar()">Procurar os números de novo</button></div>` : "");
+  el("p4Form").classList.toggle("hidden", !pode);
+  p4Botoes();
+}
+
+function p4Botoes(){
+  const n = (P4.dados ? P4.dados.processos : []).filter(p => p4Marcado(p)).length;
+  const b = el("p4Criar");
+  if(!b.classList.contains("loading")) b.textContent = n > 1 ? `Criar ${n} pastas` : "Criar pasta";
+  b.disabled = el("p4Simular").disabled = !n || P4.ocupado || P4.procurando;
+}
+function p4Marcou(c){ P4.marcado[c.dataset.i] = c.checked; p4Botoes(); }
+function p4Digitou(inp){
+  const i = inp.dataset.i;
+  P4.num[i] = inp.value;
+  P4.marcado[i] = !!inp.value.trim();
+  const c = el("p4Lista").querySelector(`input[type=checkbox][data-i="${i}"]`);
+  if(c) c.checked = P4.marcado[i];
+  p4Botoes();
+}
+function p4Escolher(i, id){ P4.num[i] = String(id); P4.marcado[i] = true; p4Desenhar(); }
+
+function p4TabelaHtml(itens, simulando){
+  const rot = { preview: "vai ser criada", criada: "criada", criada_peca_pendente: "criada, peça pendente", pulada: "já existe", erro: "erro" };
+  return `<div class="dir-rola"><table class="dir-tab"><thead><tr><th>Nº</th><th>É este processo no NEXTT</th><th>Pasta</th></tr></thead><tbody>` +
+    itens.map(x => `<tr class="${x.status === "erro" ? "dir-nao" : ""}"><td><b>${esc(x.id)}</b></td>
+      <td>${esc(x.processo.cliente || "(sem cliente)")}${x.processo.parte ? " × " + esc(x.processo.parte) : ""}<div class="muted small">${esc(x.processo.numero || "sem CNJ")}${x.processo.tipo_acao ? " · " + esc(x.processo.tipo_acao) : ""}${x.processo.cadastrado ? " · cadastrado em " + esc(x.processo.cadastrado) : ""}</div></td>
+      <td>${esc(x.completar && x.status === "preview" ? "já existe; vai gerar a peça" : rot[x.status] || x.status || "erro")}${x.caminho ? `<div class="muted small mono">${esc(x.caminho)}</div>` : ""}${x.motivo ? `<div class="muted small">${esc(x.motivo)}</div>` : ""}${x.peca_erro ? `<div class="muted small">${esc(x.peca_erro)}</div>` : ""}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+async function p4Enviar(real, btn){
+  if(P4.ocupado || !P4.dados) return;
+  const sid = P4.sid, rep = el("p4Resultado");
+  const itens = [];
+  for(const p of P4.dados.processos.filter(p => p4Marcado(p))){
+    const n = p4Numero(p);
+    if(!/^\d+$/.test(n)){ toast("Falta o número", `Informe o número no NEXTT do processo de ${p.cliente || "linha " + p.id_linha}, ou desmarque-o.`, "warn"); return; }
+    itens.push({ i: p.i, id_linha: p.id_linha, id: Number(n) });
+  }
+  if(!itens.length){ toast("Marque um processo", "Marque ao menos um processo para criar a pasta.", "warn"); return; }
+  const peca = el("p4Peca").checked;
+  const corpo = { itens, criar_peca: peca, fazer_pdf: peca && el("p4Pdf").checked, conta_id: peca ? (el("p4Conta").value || null) : null };
+  P4.ocupado = true;
+  btn.dataset._label = "conferindo…"; busy(btn, true);
+  p4Botoes();
+  let r = null, erro = "", gravando = false;
+  try{
+    // sempre simula antes: a confirmacao mostra qual processo do NEXTT e' cada numero
+    r = await api("POST", `/api/sessao/${sid}/pastas`, { ...corpo, executar_real: false });
+    if(real && P4.sid === sid){
+      const novas = r.itens.filter(x => x.status === "preview");
+      if(novas.length){
+        const txt = novas.slice(0, 15).map(x => `${x.id}  ${x.processo.cliente || "(sem cliente)"}${x.processo.parte ? " × " + x.processo.parte : ""}  ${x.processo.numero || "sem número"}${x.completar ? "  (só a peça)" : ""}`).join("\n");
+        const oque = novas.every(x => x.completar) ? "Gerar a peça que faltou" : `Criar ${novas.length === 1 ? "esta pasta" : "estas " + novas.length + " pastas"}`;
+        if(!confirm(`${oque} no Arquivo Virtual?\n\n${txt}${novas.length > 15 ? "\n… e mais " + (novas.length - 15) : ""}\n\nConfira se cada número é mesmo o processo ao lado.`)){
+          r = null;
+          return;
+        }
+      }
+      gravando = true;
+      r = await api("POST", `/api/sessao/${sid}/pastas`, { ...corpo, executar_real: true });
+    }
+  }catch(e){
+    // resposta que nao veio do Transpositor (rede, proxy) nao diz se as pastas foram criadas
+    erro = gravando && !(e.payload && typeof e.payload === "object" && e.payload.detail !== undefined)
+      ? "A resposta não chegou, e a criação pode ter continuado no servidor. Confira o Arquivo Virtual e a lista acima antes de repetir. (" + e.message + ")"
+      : e.message;
+    r = null;
+  }
+  finally{
+    P4.ocupado = false;
+    busy(btn, false);
+    if(P4.sid === sid){
+      if(erro) rep.innerHTML = `<div class="errlist"><div class="e">${esc(erro)}</div></div>`;
+      else if(r) rep.innerHTML = `<div class="pasta-res-head"><span class="drybadge ${r.dry_run ? "dry" : "real"}">${r.dry_run ? "SIMULAÇÃO" : "GRAVAÇÃO REAL"}</span></div>` + p4TabelaHtml(r.itens);
+      if(r && !r.dry_run){
+        const n = r.itens.filter(x => x.status === "criada" || x.status === "criada_peca_pendente").length;
+        toast("Etapa 4", `${n} pasta(s) criada(s)`, "ok");
+        for(const x of itens) delete P4.marcado[x.i];   // o que a pessoa desmarcou continua desmarcado
+      }
+      if(gravando) p4Carregar();
+    }
+    p4Botoes();
+  }
 }
 
 /* ===================== AUTUAÇÃO POR DOCUMENTOS ===================== */
@@ -5239,7 +5465,7 @@ const MODO_TEXTO_LABEL = {
 // qualquer outra aba. Com tres modos isso apareceria como a tela de pontes
 // desenhada em cima do formulario de minerar.
 const MODOS = {
-  nextt:  ["modoNextt", "sessaoCard", "acoesCard", "criarPastaCard", "verPdf", "btnVerPdf"],
+  nextt:  ["modoNextt", "sessaoCard", "acoesCard", "criarPastaCard", "criarPastaAvulsa", "verPdf", "btnVerPdf"],
   docs:   ["modoDocs"],
   descoberta: ["modoDescoberta"],
   pontes: ["modoPontes"],
@@ -6777,6 +7003,8 @@ async function dirGravar(btn){
     <div class="trp-det">${esc(erro)}</div></div></div></div>`; return; }
   if(erro){ el("dirCorpo").innerHTML = `<div class="trp-faltas"><div class="nb-title">⚠ Não gravei</div><div class="trp-falta"><div class="trp-falta-txt">${esc(erro)}</div></div></div>`; return; }
   el("dirCorpo").innerHTML = dirResultadoHtml(r);
+  if(r.acao === "criar" && r.desfecho === "gravado")
+    el("dirRodape").insertAdjacentHTML("beforeend", `<button class="btn-green" onclick="p4Ir()">Criar a pasta (etapa 4)</button>`);
 }
 
 /* ---- clientes e partes adversas ---- */
@@ -7455,9 +7683,10 @@ async function trpGravar(maxLotes){
     ? `<div class="hint">O que já foi gravado fica no destino (e não será gravado de novo). Corrija o motivo acima e rode o assistente outra vez: ele retoma de onde parou.</div>`
     : teste
       ? `<div class="hint">Confira no NEXTT (${esc(dest)}) os registros do lote de teste. Se estiver certo, grave o restante — retoma sem duplicar.</div>`
-      : `<div class="hint">Concluído. Para criar a pasta no servidor dos processos novos, use o cartão “Criar pasta no servidor” mais abaixo.</div>`;
+      : `<div class="hint">Concluído.${tipos.includes("processos") ? " O próximo passo é a etapa 4: criar a pasta no servidor dos processos novos." : ""}</div>`;
   el("trpRodape").innerHTML = `<button class="btn-ghost" onclick="fecharModal()">Fechar</button>` +
-    (teste ? `<button class="btn-green" onclick="TRP.ocupado=false; trpGravar(null)">Gravar o restante</button>` : "");
+    (teste ? `<button class="btn-green" onclick="TRP.ocupado=false; trpGravar(null)">Gravar o restante</button>` : "") +
+    (!parou && !teste && !incertos.length && tipos.includes("processos") ? `<button class="btn-green" onclick="p4Ir()">Ir para a etapa 4</button>` : "");
 }
 
 
